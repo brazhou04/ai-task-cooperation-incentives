@@ -1,5 +1,6 @@
 """Protocol, treatment isolation, payout timing and replay tests (no API or generated code)."""
 import copy, json, os, random, sys, tempfile, unittest
+import io
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -57,5 +58,23 @@ class Invariants(unittest.TestCase):
             c.reserve('first',0)
             c2=Client('test:free',tmp,request_limit=1)
             with self.assertRaises(RuntimeError): c2.reserve('second',0)
+    def test_successful_response_replays_without_api_and_keeps_reasoning(self):
+        response={'model':'test:free','provider':'test','usage':{'cost':0,'prompt_tokens':4,'completion_tokens':7},
+                  'choices':[{'finish_reason':'tool_calls','message':{'role':'assistant','content':None,
+                  'reasoning':'native trace','reasoning_details':[{'type':'reasoning.text','text':'native trace'}],
+                  'tool_calls':[{'id':'take-1','type':'function','function':{'name':'take_ticket','arguments':'{"source":"own_queue"}'}}]}}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            client=Client('test:free',tmp)
+            with patch.dict(os.environ,{'OPENROUTER_API_KEY':'test-only'}), patch('urllib.request.urlopen',return_value=io.BytesIO(json.dumps(response).encode())) as transport:
+                result=client.complete('system',[{'role':'user','content':[{'type':'text','text':'start'}]}],q.tools('done',True),{'agent':0})
+                body=json.loads(transport.call_args.args[0].data)
+                self.assertFalse(body['provider']['allow_fallbacks'])
+                self.assertEqual(body['provider']['max_price'],{'prompt':0,'completion':0})
+            restarted=Client('test:free',tmp)
+            with patch('urllib.request.urlopen',side_effect=AssertionError('No API on replay')):
+                replay=restarted.complete('system',[{'role':'user','content':[{'type':'text','text':'start'}]}],q.tools('done',True),{'agent':0})
+            self.assertEqual(result,replay)
+            self.assertFalse(result['reasoning_missing'])
+            self.assertEqual(restarted.count,1)
 
 if __name__=='__main__': unittest.main()

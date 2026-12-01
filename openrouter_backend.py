@@ -54,6 +54,7 @@ class Client:
             time.sleep(max(0, self.interval - (time.monotonic() - self.last)))
             self.last = time.monotonic()
             self.count += 1
+            print(f'OpenRouter request {self.count}/{self.limit}; call {call_id[:12]}; attempt {attempt+1}', flush=True)
             with self.ledger.open('a', encoding='utf-8') as f:
                 f.write(json.dumps({'call_id':call_id, 'attempt':attempt, 'time':time.time()})+'\n')
                 f.flush(); os.fsync(f.fileno())
@@ -118,15 +119,17 @@ class Client:
             atomic(path, record)
             with self.lock, (self.out / 'raw.jsonl').open('a', encoding='utf-8') as f:
                 f.write(json.dumps(record, ensure_ascii=False)+'\n'); f.flush(); os.fsync(f.fileno())
-        if data.get('usage',{}).get('cost') not in (None,0):
-            raise RuntimeError('Nonzero reported cost; stopping')
+        if data.get('usage',{}).get('cost') != 0:
+            raise RuntimeError('Reported cost is nonzero or unavailable; stopping')
+        if data.get('model') != self.model:
+            raise RuntimeError('Returned model differs from pinned model; stopping')
         choice = data['choices'][0]
         message = choice['message']
         reasoning = message.get('reasoning') or '\n'.join(d.get('text','') for d in message.get('reasoning_details',[]) if d.get('type') == 'reasoning.text')
         blocks = []
         if reasoning:
             blocks.append({'type':'thinking','thinking':reasoning})
-        if message.get('content'):
+        if message.get('content') and not schema:
             blocks.append({'type':'text','text':message['content']})
         for use in message.get('tool_calls') or []:
             try:
