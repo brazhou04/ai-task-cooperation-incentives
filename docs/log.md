@@ -1,3 +1,7 @@
+## 2026-12-01 — Codex: OpenRouter incentive experiment preflight
+
+Prepared openrouter-incentives from difficulty-sessions in the user fork. Both requested free models failed availability validation; the approved replacement returned HTTP 404. No pilot or paid inference ran. See docs/openrouter-preflight.md. Implementation awaits the required availability gate.
+
 # Progress log
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
@@ -46,3 +50,4 @@ Newest entry on top: date, who, what ran or changed, where results live, what is
 - **Where results live:** `results/`, one folder per run. Pilot 2 (`results/pilot2/`) is current; pilot 1 is superseded. Numbers and their reading are in `NOTES.md`, section 4.
 - **Status of the numbers:** exploratory pilots on one model with three wordings of the brief. Not pre-registered. Do not put them in a result table.
 - **Next:** rerun the pilot-2 design on a second, stronger model; add more wordings of the brief; then decide on harder tickets and T = 20. Open questions are in `NOTES.md`, section 5.
+

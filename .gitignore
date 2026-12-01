@@ -224,3 +224,7 @@ __marimo__/
 
 # LiveCodeBench data is large and downloaded separately (see README.md)
 data/livecodebench/
+
+# Local encrypted credentials and API validation artifacts
+.secrets/
+results/openrouter_preflight/
