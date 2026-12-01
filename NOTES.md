@@ -800,3 +800,20 @@ Gap that is still open: an individual agent splitting costly effort between priv
 - Use open models for CoT access.
 - Publishable if rigorous: clear hypotheses, literature placement, mechanisms.
 - Normalize α to 1.
+
+## Incentives branch update (2026-12-01)
+
+On `openrouter-incentives`, the user-authorized study compares original v3 baseline,
+personal stake, explicit payout rules, and explicit individual optimization. The
+last condition intentionally permits the exact sentence "Maximize your own total
+earnings." This scoped exception overrides the earlier no-maximize convention only
+for condition D; unrelated model-visible wording is unchanged.
+
+The initially requested Qwen free endpoints were unavailable. Gemma had persistent
+shared-provider rate limits. The approved model is now exclusively
+`nvidia/nemotron-3.5-lightning:free`; there is no model fallback. Native reasoning and
+multi-turn tool calls passed a live probe. Isolated calibration then solved three
+held-out easy tickets in six calls, all with readable reasoning and zero reported
+cost. The four-condition exploratory pilot is running; no results are claimed yet.
+See docs/reproduce-incentives.md and docs/openrouter-preflight.md for reproducibility,
+checks and deviations. The original Anthropic harness and historical results remain.

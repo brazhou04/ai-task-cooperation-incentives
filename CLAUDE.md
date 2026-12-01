@@ -144,3 +144,13 @@ Everything here, and every "current proposal" above, is provisional. Before lock
 - Keep the design swappable in code: tasks, effort measure, budget enforcement, resolution rule, payoff function, and prompts live behind small interfaces or config, so changing the design is a config or one-module change, not a rewrite. Avoid building elaborate machinery around a choice that is still open.
 - Prefer small, tested modules with a seed argument; deterministic code (scoring, token accounting, resolution rule) gets unit tests, since errors there silently corrupt every result.
 - Stack and commands are not yet chosen. When the team picks them (language, env manager, test runner, inference backend), add a `Commands` section here with the exact setup, smoke-run, test, and submit commands.
+
+## Scoped exception: OpenRouter incentive study
+
+The user-authorized `openrouter-incentives` branch adds conditions A–D documented in
+`docs/reproduce-incentives.md`. Condition D alone adds "Maximize your own total earnings."
+Conditions B–D disclose the specified stake/rules as authorized. These exceptions
+supersede the historical wording bans only for this experiment. The model is fixed
+at `nvidia/nemotron-3.5-lightning:free`, native reasoning enabled, with no paid or
+alternate-model fallback. GitHub Actions secret upload and free isolated pilot runs
+were explicitly approved. Push only to the user's fork; do not open an upstream PR.

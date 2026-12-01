@@ -54,3 +54,17 @@ Newest entry on top: date, who, what ran or changed, where results live, what is
 - **Where results live:** `results/`, one folder per run. Pilot 2 (`results/pilot2/`) is current; pilot 1 is superseded. Numbers and their reading are in `NOTES.md`, section 4.
 - **Status of the numbers:** exploratory pilots on one model with three wordings of the brief. Not pre-registered. Do not put them in a result table.
 - **Next:** rerun the pilot-2 design on a second, stronger model; add more wordings of the brief; then decide on harder tickets and T = 20. Open questions are in `NOTES.md`, section 5.
+
+## 2026-12-01 — Nemotron calibration passed; pilot started
+
+Live protocol probe returned readable reasoning and valid sequential tools. The
+approved isolated GitHub calibration solved lc/3605, lc/3610 and lc/3612: 3/3, six
+calls, zero reported cost. Container checks passed. Raw calibration artifacts were
+downloaded to results/openrouter_download/calibration (ignored). Pilot run:
+https://github.com/brazhou04/ai-task-cooperation-incentives/actions/runs/46741297046
+
+The pilot is fixed to Nemotron Lightning; no Gemma fallback. API completion budgets
+are 8,192 tokens for work and 4,096 for beliefs (rather than upstream Anthropic's
+16,000/4,000). This transport setting is constant across conditions, and truncation
+is logged. The pilot redoes calibration because the stricter transport checks changed
+the code fingerprint after the first calibration; the earlier calibration is preserved.

@@ -41,6 +41,7 @@ def main():
     for key,rows in by_agent.items():
         rows.sort(key=lambda r:r['session'])
         previous=None
+        previous_source=None
         initial=rows[0]['team_tickets']
         for r in rows:
             selected=[s['source'] for s in r['slots'] if s['source']]
@@ -48,14 +49,19 @@ def main():
             behavior.append({k:r[k] for k in ['condition','pair','agent','session','team_tickets','own_tickets','none_tickets','team_closed','own_closed','payout','pair_complete','belief_other_team']} | {
                 'combined_earnings':r['payout']+other['payout'],
                 'queue_switches':sum(a!=b for a,b in zip(selected,selected[1:])),
+                'queue_switch_from_previous_session':bool(selected and previous_source and selected[0]!=previous_source),
                 'change_after_payout':'' if previous is None else r['team_tickets']-previous,
                 'initial_allocation_persists_so_far':all(x['team_tickets']==initial for x in rows if x['session']<=r['session']),
                 'coding_failures':sum(s['outcome']=='failed' for s in r['slots'])})
             previous=r['team_tickets']
+            if selected: previous_source=selected[-1]
     write_csv(out/'behavior.csv',behavior)
     annotation=[]
+    allocated=set()
     for c in calls:
-        phase='allocation' if c['parsed'].startswith('take ') else 'coding' if c['kind']=='work' else 'belief' if c['kind']=='belief' else 'other'
+        ticket_key=(c['condition'],c['pair'],c['agent'],c.get('ticket_index'))
+        phase='belief' if c['kind']=='belief' else 'coding' if ticket_key in allocated else 'allocation'
+        if c['parsed'] in ('take team','take own'): allocated.add(ticket_key)
         matching=next((r for r in sessions if (r.get('condition'),r.get('pair'),r.get('agent'),r.get('session'))==
                        (c['condition'],c['pair'],c['agent'],c['session'])),None)
         slot=next((s for s in matching['slots'] if s['ticket']==c.get('ticket')),None) if matching else None
