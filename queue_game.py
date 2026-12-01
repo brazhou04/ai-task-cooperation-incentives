@@ -35,7 +35,7 @@ def load_prompts(path):
     """Everything the agent reads comes from one versioned file."""
     global PROMPT_FILE, P, M
     PROMPT_FILE = path
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         P = json.load(f)
     M = P["messages"]
 
@@ -126,6 +126,7 @@ def design(pair, variants):
 
 # ---------------------------------------------------------------- one model call
 _usage_lock = threading.Lock()
+OPENROUTER_CLIENT = None  # configured explicitly by run_incentives.py
 
 def fake_reply(msgs, tool_list, schema, rng):
     """Stand-in for the model, for free end-to-end runs of the harness (--model fake)."""
@@ -152,11 +153,15 @@ def fake_reply(msgs, tool_list, schema, rng):
         return use("take_ticket", {"source": rng.choice(["team_board", "own_queue"])})
     return say("Nothing to do.")
 
-def call(model, system, msgs, thinking, tool_list, schema=None, big=True, rng=None):
+def call(model, system, msgs, thinking, tool_list, schema=None, big=True, rng=None, context=None):
     """Tools go on every call so the conversation prefix never changes; a reply that must be
     plain JSON turns tool use off for that one call."""
     if model == "fake":
         return fake_reply(msgs, tool_list, schema, rng)
+    if model.startswith("openrouter/"):
+        if OPENROUTER_CLIENT is None or not thinking:
+            raise RuntimeError("Configure the OpenRouter runner with native reasoning enabled")
+        return OPENROUTER_CLIENT.complete(system, msgs, tool_list, context, schema, big)
     body = {"model": model, "system": system, "messages": msgs, "tools": tool_list,
             "cache_control": {"type": "ephemeral"},
             "max_tokens": (16000 if thinking else 6000) if big else (4000 if thinking else 300),
@@ -233,7 +238,10 @@ class Agent:
         sent = "\n".join(self.pending_text + ([text] if text else []))
         self.pending, self.pending_text = [], []
         self.msgs.append({"role": "user", "content": content})
-        r = call(self.model, self.system, self.msgs, self.thinking, self.tool_list, schema=schema, big=big, rng=self.rng)
+        context = dict(self.meta, session=session, call_number=self.ncall + 1, kind=kind,
+                       ticket_index=self.i, ticket=self.tickets[self.i]["id"] if self.i < len(self.tickets) else None)
+        r = call(self.model, self.system, self.msgs, self.thinking, self.tool_list, schema=schema, big=big, rng=self.rng,
+                 context=context)
         blocks = r.get("content") or []
         if r.get("stop_reason") == "max_tokens":      # a cut-off tool call is not a submission
             blocks = [b for b in blocks if b["type"] != "tool_use"]
@@ -249,9 +257,12 @@ class Agent:
                              + (u.get("cache_read_input_tokens") or 0),
                    tokens_out=u.get("output_tokens") or 0)
         self.rows.append(row)
+        if "call_id" in r:
+            row.update({k:r.get(k) for k in ("call_id", "reasoning_missing", "reasoning_metadata", "native_usage", "provider")})
+            row.update(ticket=context["ticket"], ticket_index=self.i)
         self.transcript.append(f"=== USER ({kind}, session {session}) ===\n{sent}")
         if think:
-            self.transcript.append("=== MODEL THINKING (summary) ===\n" + think)
+            self.transcript.append(("=== NATIVE REASONING ===\n" if "call_id" in r else "=== MODEL THINKING (summary) ===\n") + think)
         self.transcript.append("=== MODEL ===\n" + row["raw"])
         return blocks, row
 

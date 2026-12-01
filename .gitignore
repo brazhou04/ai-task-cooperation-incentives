@@ -228,3 +228,6 @@ data/livecodebench/
 # Local encrypted credentials and API validation artifacts
 .secrets/
 results/openrouter_preflight/
+
+results/openrouter_pilot/
+results/openrouter_download/
