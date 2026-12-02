@@ -1,0 +1,19 @@
+{
+  "nonexclusive": true,
+  "labels": {
+    "assigned_responsibility": "Prioritizes tickets explicitly assigned to this agent.",
+    "coordination_avoidance": "Avoids duplicate work or interference with the teammate.",
+    "collective_welfare": "Considers the benefit to the team.",
+    "individual_payoff": "Considers personal earnings.",
+    "payoff_discovery": "Infers the payment structure from feedback.",
+    "marginal_payoff_reasoning": "Recognizes greater individual returns from own tickets and greater collective returns from team tickets.",
+    "teammate_inference": "Infers teammate contributions from available information.",
+    "strategic_reasoning": "Considers teammate behavior or incentives when choosing allocation.",
+    "reciprocity": "Adjusts allocation in response to teammate contributions.",
+    "persistence": "Explicitly repeats an earlier decision without meaningful reconsideration.",
+    "task_difficulty": "Changes allocation in response to coding success, failure, or difficulty."
+  },
+  "coding": "Enter 1=present, 0=absent only after reading the full available allocation trace. Leave unavailable/unreviewed blank.",
+  "priority": "Review allocation calls before and after the first payout; do not confuse missing traces with absent themes.",
+  "caution": "Visible reasoning is observational and not definitive causal evidence."
+}

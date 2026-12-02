@@ -66,7 +66,9 @@ def audit(root):
         results.append({'condition':condition,'pair':pair,'calls':len(calls),'complete':data['complete']})
     q.load_prompts('prompts/queue_game_v3.json')
     if {r['condition'] for r in results}!=set('ABCD'): errors.append('Not all four conditions present')
-    return {'valid':not errors,'errors':errors,'warnings':warnings,'pairs':results,'raw_calls':len(raw)}
+    return {'valid':not errors,'valid_means':'Structural and bookkeeping checks passed; inspect quality warnings separately.',
+            'ready_to_scale_without_quality_review':not errors and not warnings,
+            'errors':errors,'warnings':warnings,'pairs':results,'raw_calls':len(raw)}
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__); ap.add_argument('run'); args=ap.parse_args()

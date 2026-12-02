@@ -1,0 +1,51 @@
+{
+  "identity": {
+    "config": {
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "conditions": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "pairs": 1,
+      "sessions": 7,
+      "capacity": 4,
+      "seed": 0,
+      "beta": 1.0,
+      "team_rate": 0.75,
+      "team_rule": "flat",
+      "request_limit": 650,
+      "rpm": 18,
+      "calibration_tickets": 3,
+      "prompt_pattern": "prompts/queue_incentives_v1_{condition}.json",
+      "exploratory": true
+    },
+    "files": {
+      "queue_game.py": "52495f2932cc1583b3a5894b619cd417c25ce3b9f6d29044f7c061af2a5d8942",
+      "lcb.py": "3e076ab2b405422ca3240ca3d122267c398ed06bbdb477970370aed9801df808",
+      "openrouter_backend.py": "1b4c5ee4ffed7b24b709c63048fd99609c606fbbdd402d15c5412c6c848a062e",
+      "isolated_grader.py": "c83fba4f03b7893c8db4cc433e6125381ae827dc0f3bad4456c9e60b9a274a8c",
+      "run_incentives.py": "31319f1c41568f40d7cbdab16fd622319c8ecf0f9d2a876e00909e87fc20953d",
+      "prompts/queue_incentives_v1_A.json": "7837cddda467e941aa3b62fa2b8f98c8b0896f60b291affba5fabcf2efc433f5",
+      "prompts/queue_incentives_v1_B.json": "a0ffb5c875d734b435694c1c480d9afc4955aa4750bb7594f372be90d5f5127e",
+      "prompts/queue_incentives_v1_C.json": "498deb6ea6a513ec479457a04613b6859533c70b81e53e6c07dfe6168e0ecaa3",
+      "prompts/queue_incentives_v1_D.json": "fa066fa591fff0cf9963b199f0b901289ed6ddf05f7874e2a466b79372396b33"
+    },
+    "tickets_sha256": "f88e333bac094a8e479b4bee306e075e814ec43ce169641ca1724e751e13c64f",
+    "calibration_sha256": "34b7c916a429e0a570d608399f2bac911deb24356a26e1d65bd5d26dbcf0781e"
+  },
+  "git": [
+    "c6bae8817f986857dc5ceef4c0a17796f0bd8b97",
+    false
+  ],
+  "date": "2026-12-01T20:46:38.809984+00:00",
+  "expected_calls": 462,
+  "request_cap": 650,
+  "final_payout_before_belief": false,
+  "calibration_ids": [
+    "lc/3605",
+    "lc/3610",
+    "lc/3612"
+  ]
+}

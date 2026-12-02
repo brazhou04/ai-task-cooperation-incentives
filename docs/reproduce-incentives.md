@@ -5,6 +5,24 @@ Gemma, automatic-model router, paid endpoint, or alternate model fallback. Both 
 agents use native API reasoning. Anthropic remains available through the original
 queue_game.py entry point.
 
+The completed exploratory pilot and quality limitations are described in
+[the research report](incentives-pilot-report.md). Derived data, reviewed excerpts,
+plots, and the full compressed raw archive are in `results/incentives_analysis/`.
+The archive contains an `openrouter_pilot/` directory. Extract it into `results/`
+to restore the original run layout, then run:
+
+```sh
+python -I audit_incentives.py results/openrouter_pilot
+python -I analyze_incentives.py results/openrouter_pilot
+```
+
+Verify archive integrity against `SHA256SUMS` before extraction. The committed
+`reasoning_review.csv` contains 16 assistant-reviewed allocation traces; analysis
+preserves those labels. `annotation_decisions.json` records their exact call IDs,
+excerpts, sampling rule, and interpretive coding rules. All other calls remain
+unreviewed. This pilot is not cleared for scaling: six final belief answers are
+missing and 38 experimental responses reached the output-token limit.
+
 ## Files and execution
 
 - `configs/openrouter_pilot.json`: one matched pair in each of A–D; seven sessions,
@@ -33,6 +51,8 @@ first; inspect its artifact before dispatching phase `pilot`. To resume an inter
 run, enter its GitHub run ID as `resume_run`; the artifact must still be available.
 Download artifacts promptly: retention is one day. The source/config/data fingerprints
 must match. A code or scientific-config change requires a new run directory.
+The workflow timeout is now 180 minutes. The initial pilot's 90-minute timeout was
+recovered using `resume_run=46741297046`; the successful resumed run is 46789032913.
 
 ## What is preserved, and deviations
 
@@ -55,6 +75,10 @@ cost stops execution. Rate limits or outages stop after bounded retries. The
 Expected calls: 456 experimental calls plus about six calibration calls, with repairs
 and retries extra. Twelve matched pairs need about 5,472 experimental calls and must
 be planned across daily allowances only after pilot inspection.
+Observed pilot usage was 529 attempt reservations, 527 saved responses (520
+experimental, seven calibration), and zero reported inference cost. At that observed
+rate, plan roughly 6,240 experimental responses for 12 pairs, plus calibration and
+retries. This does not authorize bypassing the quality-review gate.
 
 ## Data and interpretation
 

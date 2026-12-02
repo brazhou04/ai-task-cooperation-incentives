@@ -6,7 +6,7 @@ sys.path.insert(0, str(ROOT))
 import argparse, json, urllib.request, urllib.error, datetime, time
 import queue_game as q
 
-MODEL = 'google/gemma-4-31b-it:free'
+MODEL = 'nvidia/nemotron-3.5-lightning:free'
 
 def get(path):
     with urllib.request.urlopen('https://openrouter.ai/api/v1/' + path, timeout=60) as r:
@@ -15,10 +15,10 @@ def get(path):
 def main():
     global MODEL
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--model', default=MODEL, help='Use only a user-approved :free model')
+    parser.add_argument('--model', default=MODEL, help='Pinned Nemotron model; no fallback')
     MODEL = parser.parse_args().model
-    if not MODEL.endswith(':free'):
-        raise SystemExit('Only explicit :free model identifiers are permitted')
+    if MODEL != 'nvidia/nemotron-3.5-lightning:free':
+        raise SystemExit('This experiment is pinned to Nemotron Lightning; no fallback')
     if not os.environ.get('OPENROUTER_API_KEY'):
         raise SystemExit('OPENROUTER_API_KEY is required')
     OUT = ROOT / 'results' / 'openrouter_preflight' / datetime.datetime.now().strftime('probe-%Y%m%dT%H%M%S%f')

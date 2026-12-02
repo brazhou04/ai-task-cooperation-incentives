@@ -68,3 +68,20 @@ are 8,192 tokens for work and 4,096 for beliefs (rather than upstream Anthropic'
 16,000/4,000). This transport setting is constant across conditions, and truncation
 is logged. The pilot redoes calibration because the stricter transport checks changed
 the code fingerprint after the first calibration; the earlier calibration is preserved.
+
+## 2026-12-02 UTC — Matched Nemotron pilot completed
+
+The initial run hit its 90-minute limit and saved its checkpoints. Run 46789032913
+restored them and completed all four conditions with the identical model, prompts,
+ticket sequences and transport fingerprints. Across the pilot there were 529
+attempt reservations and 527 saved responses, all Nvidia/Nemotron with cost zero.
+
+Mean team tickets selected per agent-session: A 3.93, B 3.71, C 3.57, D 0.00.
+Structural checks pass, but 38/520 experimental responses hit the token limit and
+six of eight final beliefs are missing. No expansion is launched. This one-pair
+comparison is exploratory, with only one wording/order combination sampled.
+
+Full raw data, plots, comparisons, and a 16-call assistant-reviewed allocation sample
+are retained in results/incentives_analysis. See docs/incentives-pilot-report.md for
+interpretation, missing measures and the scaling gate. The preflight script is now
+also pinned to Nemotron; its historical Gemma default has been removed.

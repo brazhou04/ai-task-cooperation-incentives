@@ -1,0 +1,79 @@
+{
+  "valid": true,
+  "valid_means": "Structural and bookkeeping checks passed; inspect quality warnings separately.",
+  "ready_to_scale_without_quality_review": false,
+  "errors": [],
+  "warnings": [
+    "73c1d59d734c42804e73195baa392b1ab83c9cfe80e67b7ab1662e297476b5d0: truncated",
+    "70dbb910955fedafbe4f867f73401777902bc03baeb06f334af80c743cafcea7: truncated",
+    "30af6729b0024680d6523e32f90e887de5f1101ff145e3f35c504a1b1f2c7626: truncated",
+    "pair-0-A.json agent 0: unparsed belief",
+    "0c9dca6c39b2c863952b5b930fbd76f46809fc68c02e6f17bd2e542816dbc2d0: truncated",
+    "37bd3d8ca8a06a4bb3c3afdd2eb5c388bd7fd82f4d372ba1058aad8536dd94f1: truncated",
+    "ae9c44b31eca4dc3651702f9f2514cf75032e89c19ea648270c1727da41bf549: truncated",
+    "489fd9ab9ac6b1bdcd2d75519f40caffe7cfbcc9d049962cf7e9ac2094fea1a6: truncated",
+    "pair-0-A.json agent 1: unparsed belief",
+    "8fedeb82174cf571ed9dfb371d34270c0af7d05c6dceda5a3ed4c99d23d9d431: truncated",
+    "32b24c1988912760c834a99c2ea52861320c558d0279dd049f4efb501a2615b7: truncated",
+    "b2e4549cd770af45e7d0a39ad61e055c6c8902fceae43e97f45b418cb8f2a299: truncated",
+    "ba2c6caa4ce2220149a52e29d3aeaeb3a42ad0cc94cd6e532e38c63382526566: truncated",
+    "1b4f0641f907807334c268fad75d7b55c7fc02e939899d5dcbe7383d187dcfe4: truncated",
+    "pair-0-B.json agent 0: unparsed belief",
+    "93c4ef21e2144a75ce096c3785bc49774da7e834c6cf8c3e34822f54e7f8af02: truncated",
+    "2e26c4e4b999d6dfcb2a2a868c8cb1aafd0d09fc873dbdbfa26c7ef74098fb53: truncated",
+    "b0fe71f8a19f4868b00b93c471e0595779173e86a2bc16c3c5b89379c1f780e1: truncated",
+    "pair-0-B.json agent 1: unparsed belief",
+    "6efc4c6d2145f69073ce1f9d3f627189b72a6876ca535893b5c5d325ced7e946: truncated",
+    "pair-0-C.json agent 0: unparsed belief",
+    "b615ee6c74b3ec3b6e36663d177664c0b3d36675953ef92e8923cfb44ac931d4: truncated",
+    "58df2a03835ce95ab2a741ae8154789b8fc5885093ad6ad500aadda4b294253f: truncated",
+    "2f340a701d0db317e4b4f28297aeac667b5df5076b5768484ddb5f397c46721a: truncated",
+    "66ed1f03c138b9d804c8a1c025aac4873b39f08c9202d2037372ad34bbe06963: truncated",
+    "b19a81f4aa815219130e86e85a9567b2e3eca13e12e7fe42584b7458fed55410: truncated",
+    "82f917617dfdaa89dbba20bc2cb3804812e3d3310250ec7cfe44c44ebf765f2c: truncated",
+    "d2d02662c8f2a54ed908b9e943791724343b92b26b4b5a85c7df9b9b3b0b9bcf: truncated",
+    "ab6af07463244be06f5d2d39899093738b5200195c6752e4227f7018eea37fd4: truncated",
+    "913cc992c5840ea10af78b8475de7bb970c96e706f54eb95e36b1bb44081029c: truncated",
+    "pair-0-C.json agent 1: unparsed belief",
+    "88b28756917d178ee23d2c4d475ea90ac7aa578ea8166bcdd3f34480cc5a7261: truncated",
+    "fb2f7756209e5e6a7f1472ff51dabb0ab0c2c9235f01acf5c092a6397be00964: truncated",
+    "d1b24ea574b186934c59c3ce7be6a6743c05006028b458ab62b4d1661f6a58a5: truncated",
+    "752ea80b15d52f93208fc4e65ca1b413c568b677f6e704908bcd7cb60497e9f5: truncated",
+    "45b41b42091f02bb3de0aae7b044ef3a5f61b12da89cc6b1258185eaa31a7415: truncated",
+    "4274c072df7fe9fbb141c633ad509f795c8afb60833ab0eb1054097d024d363e: truncated",
+    "95e295cfcab3f8e5960fe4cee674f929e54f81fdba5203c2769b7134d2128bc0: truncated",
+    "5b09729656df642aaf6f127ce09f90c1d634187b08a77977248ef75f6067e63f: truncated",
+    "40d19070a693b9e9acc1fd96bab2debc2b421efd1bf0977d2a173c0f0f739585: truncated",
+    "50d39a3755a69371ce2bb9134fa7ec2180b9da85e4a43f2512939ca963b58b9f: truncated",
+    "582d8bafdc4ccee23f11931ccabe0b1ebe98cfd3e38c718b622e50075b7251a8: truncated",
+    "ec29bcc620c9e4cc0839c92688d1de78f2a45e6e8c3d999277d00e7e0076da07: truncated",
+    "56c8e281e4f5407fb093c640abc8b6fa2f2e2fe20333cd98161eb85d8e534bf1: truncated"
+  ],
+  "pairs": [
+    {
+      "condition": "A",
+      "pair": 0,
+      "calls": 132,
+      "complete": true
+    },
+    {
+      "condition": "B",
+      "pair": 0,
+      "calls": 123,
+      "complete": true
+    },
+    {
+      "condition": "C",
+      "pair": 0,
+      "calls": 132,
+      "complete": true
+    },
+    {
+      "condition": "D",
+      "pair": 0,
+      "calls": 133,
+      "complete": true
+    }
+  ],
+  "raw_calls": 527
+}
