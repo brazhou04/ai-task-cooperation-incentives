@@ -4,6 +4,8 @@
 experiment varies private reward ($0.85/$1.40) and whether independently stated
 plans are exchanged. See [setup and reproduction](docs/reproduce-intentions.md)
 and [design decisions](docs/decisions/2026-12-02-intention-exchange.md).
+See the [completed pilot report](docs/intentions-pilot-report.md): all four conditions
+produced 2-team/2-own plans and selections, with six coding truncations.
 The initial validation uses four tickets per agent. The completed seven-session
 OpenRouter pilot and Kaggle work remain on their separate branches.
 

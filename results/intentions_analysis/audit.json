@@ -1,0 +1,16 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    "0 beta-0.85-exchange: truncated coding",
+    "0 beta-0.85-exchange: truncated coding",
+    "0 beta-0.85-exchange: truncated coding",
+    "0 beta-0.85-exchange: truncated coding",
+    "0 beta-0.85-exchange: truncated coding",
+    "0 beta-0.85-private: truncated coding"
+  ],
+  "raw_responses": 96,
+  "reported_cost": 0,
+  "ready_for_scale": false,
+  "scale_note": "One-pair exploratory feasibility pilot; inspect traces and quality before expansion."
+}

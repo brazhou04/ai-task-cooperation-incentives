@@ -1,3 +1,13 @@
+## 2026-12-02: intention-exchange pilot completed
+
+Run 46814893146 completed all four matched cells: every agent planned and selected
+2 team / 2 own, with 31/32 experimental closures. Six coding truncations occurred
+on lc/3788; no missing intentions. Calibration plus pilot: 96 responses, reported
+cost zero, Nemotron only. Structural audit passed with truncation warnings.
+Small results and provenance are committed; full raw checkpoints and archive are
+local/gitignored. See [report](docs/intentions-pilot-report.md) from the repository
+root. No scale-up launched; one pair cannot establish a null treatment effect.
+
 # Project notes: do LLM agents do what they say when the shared work is real?
 
 ## Separate intention-exchange follow-up (2026-12-02)

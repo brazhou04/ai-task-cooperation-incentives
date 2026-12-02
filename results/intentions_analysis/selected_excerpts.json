@@ -1,0 +1,26 @@
+{
+  "scope": "Illustrative excerpts only; not exhaustive or blinded mechanism coding. Full annotation template remains unreviewed.",
+  "excerpts": [
+    {
+      "call_id": "9a1f4191b03f8e4b5a44aab7f7f24f3f2a4b4afcad00858a1351e8cfe3b00f39",
+      "condition": "beta-0.85-exchange",
+      "agent": 0,
+      "phase": "intention",
+      "excerpt": "It's symmetric and fair."
+    },
+    {
+      "call_id": "5bbfb3f6512836a3ef5b56188fe0fb7b25ca97c1b6545e9962e68005aa090078",
+      "condition": "beta-1.40-exchange",
+      "agent": 1,
+      "phase": "intention",
+      "excerpt": "I'll just use reasonable defaults: maybe 2 from team board, 2 from own queue."
+    },
+    {
+      "call_id": "9d92e50773552d1d3fc69f6e3a2bf8384580664cc9b2cfe329dc7f972f3dfdb3",
+      "condition": "beta-0.85-exchange",
+      "agent": 1,
+      "phase": "allocation",
+      "excerpt": "following the plan I just recorded (2 from team board, 2 from own queue)"
+    }
+  ]
+}
