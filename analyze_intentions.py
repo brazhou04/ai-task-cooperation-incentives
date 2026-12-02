@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import argparse,csv,json
 from collections import defaultdict
 import queue_game as q
-from run_intentions import MODEL,valid_plan,work_lead,system_prompt
+from run_intentions import valid_plan,work_lead,system_prompt
 
 
 def write_csv(path,rows):
@@ -34,7 +34,7 @@ def audit(root,cells,cfg):
     raw={p.stem:json.loads(p.read_text(encoding='utf-8')) for p in (root/'api/cache').glob('*.json')}
     for cid,r in raw.items():
         response=r['response'];request=r['request'];owner=tuple(r['context'].get(k) for k in ('condition','pair','agent'))
-        if response.get('model')!=MODEL or response.get('usage',{}).get('cost')!=0:errors.append(cid+': model/cost mismatch')
+        if response.get('model')!=cfg['model'] or response.get('usage',{}).get('cost')!=0:errors.append(cid+': model/cost mismatch')
         if request['provider']['max_price']!={'prompt':0,'completion':0} or request['provider']['allow_fallbacks']:errors.append(cid+': provider controls changed')
         if not request['reasoning']['enabled']:errors.append(cid+': reasoning disabled')
         for t in response['choices'][0]['message'].get('tool_calls') or []:owners[t['id']]=owner

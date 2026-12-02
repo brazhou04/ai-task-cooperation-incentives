@@ -107,3 +107,17 @@ A team closure pays the contributor $0.70 more than an own closure, assuming equ
 solve probability. Preserve earlier batches; this is another exploratory follow-up,
 not an independently preregistered confirmatory test. Single-beta analysis reports
 only the exchange-minus-private contrast.
+
+## Requested Ultra comparison
+
+User requested nvidia/nemotron-3-ultra-550b-a55b:free at private rewards $0.50/$1.00,
+with team reward unchanged at $0.75 to each agent. Use both visibility conditions,
+one matched pair, same seed, capacity and 8,192-token output limit. No fallback.
+Run and inspect fresh full-protocol calibration before dispatching the pilot.
+Config: configs/intentions_ultra.json; outputs separate from Lightning.
+
+Prompt v2 changes only the invalid-work-tool reply: it now correctly states the plan
+is tentative and asks for take_ticket, replacing the misleading assignment claim
+observed in the five-cent run. All original payment and planning messages match v1.
+This is a documented prompt difference for cross-model comparisons if that error
+path is exercised. The earlier Lightning batches are unchanged.

@@ -93,7 +93,7 @@ def run_cell(cfg, pair, beta, visibility, tickets, nums, calibration=False):
     design = q.design(pair if pair >= 0 else 0, len(q.P['briefs']))
     condition = f'beta-{beta:.2f}-{visibility}'
     meta = dict(design, experiment=cfg['experiment'], condition=condition, pair=pair, beta=beta,
-                visibility=visibility, calibration=calibration, arm='done', tier='easy', thinking='on', model='openrouter/'+MODEL)
+                visibility=visibility, calibration=calibration, arm='done', tier='easy', thinking='on', model='openrouter/'+cfg['model'])
     system = system_prompt(design, beta, cfg['team_rate'])
     agents = [IntentionAgent(meta['model'],dict(meta,agent=a),system,plan_tools(design['tool_team_first']),
               tickets[a],nums[a],True,random.Random(f"{cfg['seed']}-{pair}-{a}")) for a in (0,1)]
@@ -143,7 +143,7 @@ def main():
     ap.add_argument('--out',default='results/intentions_pilot')
     ap.add_argument('--calibration-only',action='store_true')
     args=ap.parse_args(); cfg=json.loads(Path(args.config).read_text())
-    if cfg['model']!=MODEL: raise SystemExit('Nemotron only; no fallback')
+    if cfg['model'] not in (MODEL, 'nvidia/nemotron-3-ultra-550b-a55b:free'): raise SystemExit('Unapproved model; no fallback')
     if cfg['sessions']!=1 or cfg['team_rate']!=.75: raise SystemExit('Unexpected design constants')
     if cfg['betas'] not in ([.85,1.4],[.5,1.0],[.05]) or cfg['visibility']!=['private','exchange']: raise SystemExit('Unexpected treatment grid')
     if cfg['capacity'] not in (4,10): raise SystemExit('Only validated four-ticket or planned ten-ticket capacity')
@@ -162,7 +162,7 @@ def main():
             'expected_calls':(cfg['pairs']*len(cfg['betas'])*len(cfg['visibility'])+1)*2*(1+2*cfg['capacity']),
             'payout_feedback':'analyst only; one session; no final belief measurement',
             'calibration_ids':[t['id'] for t in calibration]})
-    client=Client(MODEL,out/'api',cfg['request_limit'],cfg['rpm']);client.validate_provider();q.OPENROUTER_CLIENT=client
+    client=Client(cfg['model'],out/'api',cfg['request_limit'],cfg['rpm']);client.validate_provider();q.OPENROUTER_CLIENT=client
     grader=Grader(out/'grades');grader.validate();lcb.grade=grader
     atomic(out/'grader.json',{'image_id':grader.image,'network':'none','read_only':True,'host_mounts':False})
     cp=out/'calibration.json'
