@@ -1,3 +1,13 @@
+## 2026-12-02 — Codex: nonbinding intention-exchange implementation
+
+Taking the user-authorized follow-up in the separate `codex/intention-exchange`
+branch, exclusively in the user's fork. Implemented independent tentative plans,
+private/exchanged visibility, two beta values, matched disjoint ticket draws,
+one-session free choice, token accounting and structural audit. Offline checks pass
+18 tests with six legacy dataset-dependent tests skipped. Live full-protocol
+calibration precedes the four-cell pilot; forecast 90 calls, hard cap 200.
+Design: docs/decisions/2026-12-02-intention-exchange.md. No large run launched.
+
 ## 2026-12-01 — Codex: Gemma validation
 
 User approved Gemma 4 31B free for validation and the conditional pilot. Taking the OpenRouter protocol preflight; native reasoning enabled through API only. Initial request hit shared-provider HTTP 429. No generated code executed.

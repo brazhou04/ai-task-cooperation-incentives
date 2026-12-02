@@ -1,0 +1,65 @@
+name: Nemotron intention exchange
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Validation or matched pilot
+        required: true
+        default: calibration
+        type: choice
+        options: [calibration, pilot]
+      resume_run:
+        description: Prior run ID to restore checkpoints from (optional)
+        required: false
+        default: ''
+  push:
+    branches: [codex/intention-exchange]
+    paths: ['.github/workflows/intentions.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nemotron-intention-exchange
+  cancel-in-progress: false
+jobs:
+  pilot:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore checkpoints
+        if: inputs.resume_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESUME_RUN: ${{ inputs.resume_run }}
+        run: gh run download "$RESUME_RUN" --name intentions-checkpoints --dir results/intentions_pilot
+      - name: Prepare dataset and isolated grader
+        run: |
+          mkdir -p data/livecodebench
+          curl --fail --location --retry 3 -o data/livecodebench/test5.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test5.jsonl
+          curl --fail --location --retry 3 -o data/livecodebench/test6.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test6.jsonl
+          python -I lcb.py --build
+          docker pull python:3.12-slim
+      - name: Run approved zero-cost model
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PHASE: ${{ inputs.phase }}
+        run: |
+          if [ "$PHASE" != pilot ]; then
+            python -I run_intentions.py --calibration-only
+          else
+            python -I run_intentions.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: intentions-checkpoints
+          path: results/intentions_pilot
+          retention-days: 7
+

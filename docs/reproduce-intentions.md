@@ -1,0 +1,37 @@
+# Reproducing the intention-exchange pilot
+
+Branch: `codex/intention-exchange`, user fork `brazhou04/ai-task-cooperation-incentives`.
+See the [design record](decisions/2026-12-02-intention-exchange.md) for alternatives,
+four cells, calibration gate, request forecast, information boundaries and deviations.
+
+Use Python 3.12, dataset preparation from the existing README, and Linux Docker with
+`python:3.12-slim`. Never execute generated code directly on Windows. Supply the key
+only through the environment or the approved GitHub repository secret.
+
+```sh
+python -I -m unittest discover -s tests
+python -I run_intentions.py --calibration-only
+# Inspect calibration.json and full raw responses before proceeding.
+python -I run_intentions.py
+python -I analyze_intentions.py results/intentions_pilot
+```
+
+The runner uses the standard library; analysis additionally requires matplotlib.
+In this Windows workspace use the `Nemotron intention exchange` Actions workflow
+on this branch. Dispatch calibration first, then, after inspection, pilot with the
+calibration run ID as `resume_run`. Later interruptions use the same restore process.
+The `intentions-checkpoints` artifact is retained seven days; download it promptly
+for durable local storage. Raw data is gitignored; commit code and small summaries.
+
+Resumption requires identical code, config, prompt and dataset fingerprints.
+Analysis/documentation changes do not change scientific identity. Changed capacity,
+model, prompt or budget requires a new output directory. Old runners are unchanged.
+
+Pair-cell checkpoints contain both plans, session records, calls, exact conversations
+and pending final tool results. API cache/JSONL contains full requests and native
+responses, reasoning, provider and usage metadata. Grade checkpoints preserve isolated
+outcomes. Analysis exports behavior, comparisons, an intended-versus-selected plot,
+separate reasoning, an annotation template and structural audit. Unreviewed labels
+remain blank. No final payout or belief query is sent in this one-session protocol;
+earnings are calculated for analysis. The private condition still elicits intentions,
+so the comparison measures receipt of the teammate's plan rather than elicitation.

@@ -1,5 +1,14 @@
 # Project notes: do LLM agents do what they say when the shared work is real?
 
+## Separate intention-exchange follow-up (2026-12-02)
+
+User-authorized branch `codex/intention-exchange` implements one-session nonbinding
+intentions, beta $0.85/$1.40, and private/exchanged plans with Nemotron only.
+The initial capacity is four tickets per agent for full-protocol validation.
+See [the design record](docs/decisions/2026-12-02-intention-exchange.md) and
+[reproduction instructions](docs/reproduce-intentions.md). The original seven-session
+experiment and Kaggle pilot remain preserved on their separate branches.
+
 15-784 Cooperative AI (CMU, Conitzer). Dorian Clay, Krishiv Singhal, Brandon Zhou.
 
 This file is the source of truth for the design and the results. Update it when a decision changes. Last updated 2026-11-27.

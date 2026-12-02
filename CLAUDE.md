@@ -154,3 +154,12 @@ supersede the historical wording bans only for this experiment. The model is fix
 at `nvidia/nemotron-3.5-lightning:free`, native reasoning enabled, with no paid or
 alternate-model fallback. GitHub Actions secret upload and free isolated pilot runs
 were explicitly approved. Push only to the user's fork; do not open an upstream PR.
+
+## Scoped exception: nonbinding intention exchange
+
+The user authorized a separate follow-up in the same fork. On
+`codex/intention-exchange`, `run_intentions.py` uses explicit linear payoffs,
+independent nonbinding plans, and private-versus-exchanged intentions. This disclosure
+is authorized only for this experiment; no earnings-maximization objective or
+negotiation is added. See `docs/decisions/2026-12-02-intention-exchange.md` for the
+design and alternatives. Nemotron-only and zero-cost restrictions remain unchanged.
