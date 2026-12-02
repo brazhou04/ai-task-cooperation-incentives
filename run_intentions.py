@@ -90,7 +90,7 @@ class IntentionAgent(q.Agent):
 
 
 def run_cell(cfg, pair, beta, visibility, tickets, nums, calibration=False):
-    design = q.design(pair if pair >= 0 else 0, len(q.P['briefs']))
+    design = q.design(cfg.get('design_pair', pair if pair >= 0 else 0), len(q.P['briefs']))
     condition = f'beta-{beta:.2f}-{visibility}'
     meta = dict(design, experiment=cfg['experiment'], condition=condition, pair=pair, beta=beta,
                 visibility=visibility, calibration=calibration, arm='done', tier='easy', thinking='on', model='openrouter/'+cfg['model'])

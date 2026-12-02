@@ -251,3 +251,8 @@ results/intentions_ultra/
 results/intentions_ultra_analysis/reasoning.jsonl
 results/intentions_ultra_analysis/reasoning_review.csv
 results/intentions_ultra_analysis/call_outcomes.jsonl
+
+results/intentions_ultra_replicates/
+results/intentions_ultra_replicates_analysis/reasoning.jsonl
+results/intentions_ultra_replicates_analysis/reasoning_review.csv
+results/intentions_ultra_replicates_analysis/call_outcomes.jsonl

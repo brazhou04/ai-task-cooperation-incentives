@@ -121,3 +121,15 @@ is tentative and asks for take_ticket, replacing the misleading assignment claim
 observed in the five-cent run. All original payment and planning messages match v1.
 This is a documented prompt difference for cross-model comparisons if that error
 path is exercised. The earlier Lightning batches are unchanged.
+
+## Three additional Ultra replications
+
+User requested a few replications. Run three new matched pairs, four conditions
+each, with seed 43 and design_pair=0 to keep the exact brief wording and source/tool
+order from the initial Ultra pilot. Model, prompt v2, rates, four-ticket capacity and
+8,192-token output budget stay fixed. Each pair gets a new deterministic ticket draw
+shared across its conditions; independent pairs may overlap in problems. Fresh
+calibration precedes the 12 cells. Forecast 234 responses, hard cap 400, zero cost
+and no fallback. Report per-pair contrasts and variation, not ticket-level inference.
+These replications assess new draws under one wording, not prompt robustness or a
+fully counterbalanced design. Previous batches remain untouched.

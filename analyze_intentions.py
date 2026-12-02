@@ -53,7 +53,7 @@ def audit(root,cells,cfg):
         if pair in sequences and sequences[pair]!=x['ticket_sequences']:errors.append(label+': unmatched tickets')
         sequences[pair]=x['ticket_sequences']
         if set(x['ticket_sequences'][0]) & set(x['ticket_sequences'][1]):errors.append(label+': agents share experimental tickets')
-        design=q.design(pair,len(q.P['briefs']))
+        design=q.design(cfg.get('design_pair',pair),len(q.P['briefs']))
         plan_times=[];work_times=[]
         for a in (0,1):
             cs=[c for c in x['calls'] if c['agent']==a]
