@@ -1,3 +1,13 @@
+## 2026-12-02 — Codex: intention calibration passed
+
+Full-protocol calibration completed in GitHub run 46814359985: both agents planned
+2 team / 2 own, freely selected that split, and closed 7/8 held-out problems.
+All 19 responses returned native reasoning, none truncated, all reported zero cost.
+The planning and exchange traces were inspected before dispatching the four-cell
+pilot, run 46814893146, restoring the calibration checkpoints. The additional
+audit corruption test passes: 19 runnable offline tests now pass, six legacy tests
+remain skipped for lack of a local dataset. No model or prompt changes mid-run.
+
 ## 2026-12-02 — Codex: nonbinding intention-exchange implementation
 
 Taking the user-authorized follow-up in the separate `codex/intention-exchange`

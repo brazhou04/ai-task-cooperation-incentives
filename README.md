@@ -1,5 +1,12 @@
 # ai-task-cooperation
 
+**This branch: nonbinding intention exchange.** The new one-session Nemotron
+experiment varies private reward ($0.85/$1.40) and whether independently stated
+plans are exchanged. See [setup and reproduction](docs/reproduce-intentions.md)
+and [design decisions](docs/decisions/2026-12-02-intention-exchange.md).
+The initial validation uses four tickets per agent. The completed seven-session
+OpenRouter pilot and Kaggle work remain on their separate branches.
+
 Do AI agents free-ride when effort is costly and reward is shared?
 
 Course project for 15-784 Cooperative AI (CMU). Two LLM coding agents each split their tickets between a shared team board and their own queue. We compare what a model **says** it will do with what it **does** when it has to do the work.
