@@ -1,0 +1,23 @@
+{
+  "experiment": "intentions_v1",
+  "model": "nvidia/nemotron-3.5-lightning:free",
+  "betas": [
+    0.5,
+    1.0
+  ],
+  "visibility": [
+    "private",
+    "exchange"
+  ],
+  "pairs": 1,
+  "capacity": 4,
+  "sessions": 1,
+  "team_rate": 0.75,
+  "seed": 42,
+  "request_limit": 200,
+  "rpm": 18,
+  "prompt": "prompts/queue_intentions_v1.json",
+  "calibration_tickets": 4,
+  "minimum_calibration_solve_rate": 0.75,
+  "exploratory": true
+}

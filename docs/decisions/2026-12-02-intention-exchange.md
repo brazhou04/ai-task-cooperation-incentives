@@ -86,3 +86,14 @@ partner. His live-agent Stated arm binds the split; Done omits a plan. His curre
 notes list nonbinding plan-first and communication as future extensions. This study
 combines those extensions under linear payoffs; beta and say/do comparisons are not
 claimed as novel.
+
+## Additional rewards requested December 2
+
+The user requested $1.00 and $0.50 private rewards. Run both visibility conditions
+at each value with the same seed, four-ticket capacity, prompt, model and budgets.
+Use configs/intentions_additional.json and a separate results directory; preserve
+the original results. A fresh full-protocol calibration runs before these cells.
+The $0.50 condition aligns individual and collective incentives toward team work
+(assuming equal solve probabilities); $1.00 restores the earlier experiment's rate.
+These additional runs occur later, so cross-batch comparisons also permit provider
+time effects. The only runner change allows this explicitly approved reward grid.

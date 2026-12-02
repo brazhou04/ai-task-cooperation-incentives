@@ -145,7 +145,7 @@ def main():
     args=ap.parse_args(); cfg=json.loads(Path(args.config).read_text())
     if cfg['model']!=MODEL: raise SystemExit('Nemotron only; no fallback')
     if cfg['sessions']!=1 or cfg['team_rate']!=.75: raise SystemExit('Unexpected design constants')
-    if cfg['betas']!=[.85,1.4] or cfg['visibility']!=['private','exchange']: raise SystemExit('Unexpected treatment grid')
+    if cfg['betas'] not in ([.85,1.4],[.5,1.0]) or cfg['visibility']!=['private','exchange']: raise SystemExit('Unexpected treatment grid')
     if cfg['capacity'] not in (4,10): raise SystemExit('Only validated four-ticket or planned ten-ticket capacity')
     out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
     q.T=cfg['capacity'];q.load_prompts(cfg['prompt'])

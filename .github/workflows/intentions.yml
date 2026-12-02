@@ -12,6 +12,12 @@ on:
         description: Prior run ID to restore checkpoints from (optional)
         required: false
         default: ''
+      reward_grid:
+        description: Original or additional approved private rewards
+        required: true
+        default: original
+        type: choice
+        options: [original, additional]
   push:
     branches: [codex/intention-exchange]
     paths: ['.github/workflows/intentions.yml']
@@ -50,11 +56,16 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           PHASE: ${{ inputs.phase }}
+          REWARD_GRID: ${{ inputs.reward_grid }}
         run: |
+          CONFIG=configs/intentions_pilot.json
+          if [ "$REWARD_GRID" = additional ]; then
+            CONFIG=configs/intentions_additional.json
+          fi
           if [ "$PHASE" != pilot ]; then
-            python -I run_intentions.py --calibration-only
+            python -I run_intentions.py --config "$CONFIG" --calibration-only
           else
-            python -I run_intentions.py
+            python -I run_intentions.py --config "$CONFIG"
           fi
       - uses: actions/upload-artifact@v4
         if: always()
