@@ -94,3 +94,46 @@ Additional tables, audit, plot, excerpts and provenance are in
 results/intentions_additional_analysis. Full raw data and a checksummed archive are
 retained locally under results/intentions_additional and results/intentions_download.
 The Actions artifact expires after seven days. No larger run was launched.
+
+## Five-cent private reward
+
+[Run 46927042497](https://github.com/brazhou04/ai-task-cooperation-incentives/actions/runs/46927042497)
+completed the requested $0.05 reward with the same model, prompts, budget and matched
+tickets. Actual recorded system prompts explicitly paid $0.75 per team closure to
+each agent and $0.05 per own closure to the contributor.
+
+| Visibility | Agent | Planned team / own | Selected team / own | Closed | Payout |
+|---|---:|---|---|---:|---:|
+| Private | 0 | 2 / 2 | 2 / 2 | 4 / 4 | $3.85 |
+| Private | 1 | 3 / 1 | 3 / 1 | 4 / 4 | $3.80 |
+| Exchange | 0 | 3 / 1 | 3 / 1 | 4 / 4 | $4.55 |
+| Exchange | 1 | 2 / 2 | 3 / 1 | 4 / 4 | $4.55 |
+
+Mean selected team tickets rose to 2.5 in private and 3.0 in exchange, versus 2.0
+in earlier batches. All 16 experimental tickets closed in 37 responses, without
+truncation or missing native reasoning. Calibration closed 7/8 in 18 responses.
+All 55 responses reported zero cost; the structural audit passed without warnings.
+Six offline tests and a synthetic single-beta analysis check passed.
+
+Two of four planning responses explicitly mentioned the higher team reward; those
+two planned 3/1. The other two planned 2/2. This is a descriptive reading of all four
+planning traces, not blinded mechanism coding or proof of an internal cause.
+
+**Exchange caveat:** agent 1 tried to call record_intention again after learning its
+teammate planned 3/1. Its trace said it should probably adopt that plan. The work
+phase rejected this tool call with the inherited message, "Your tickets for this
+session are already assigned." That message was misleading: the harness still
+allowed free selection and never assigned a binding split. The agent then freely
+selected 3/1. The initial measured intention remains 2/2, giving a gap of -1.
+This one protocol failure and confusing reply contaminate interpretation of the
+exchange contrast. Structural audit success does not certify prompt quality.
+
+The results break the uniform 2/2 pattern and are consistent with some reward
+sensitivity, but one matched pair across separate batches cannot establish a robust
+effect. The exchange contrast must not be presented as clean evidence of cooperation
+or coordination. Correct the invalid-tool reply in a new prompt version before a
+future replication; retain this run unchanged. No further run was launched.
+
+Tables, plot, excerpts and checksummed provenance: results/intentions_five_cents_analysis.
+Full raw data: local results/intentions_five_cents, with archive in
+results/intentions_download. Actions artifact retention is seven days.

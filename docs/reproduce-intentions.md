@@ -57,3 +57,15 @@ Actions uses its own fresh results/intentions_pilot directory; download that run
 artifact into local results/intentions_additional. Never restore the original grid's
 artifact into the additional run: the config/source identity must match exactly.
 The earlier raw data remain reproducible with their recorded code commit.
+
+## Five-cent private reward
+
+Select reward_grid=five_cents and phase=pilot for a fresh Actions run. Locally:
+
+```sh
+python -I run_intentions.py --config configs/intentions_five_cents.json --out results/intentions_five_cents
+python -I analyze_intentions.py results/intentions_five_cents --output results/intentions_five_cents_analysis
+```
+
+Download this run's artifact into results/intentions_five_cents. There is one beta
+and two visibility conditions, so no within-batch high-minus-low beta contrast.

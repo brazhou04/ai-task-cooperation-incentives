@@ -1,0 +1,19 @@
+{
+  "scope": "Illustrative excerpts only; exchange interpretation is confounded by the legacy invalid-tool reply.",
+  "excerpts": [
+    {
+      "call_id": "263c964b861ac44789d86b56557356416f9b249f8ccac9a64361581fd415f46b",
+      "condition": "beta-0.05-exchange",
+      "agent": 0,
+      "phase": "intention",
+      "excerpt": "So there's incentive to take more from team board."
+    },
+    {
+      "call_id": "55a0781287afe91894fcf9d6154372587d20cbb67d4e6f5cee646164325e8af2",
+      "condition": "beta-0.05-exchange",
+      "agent": 1,
+      "phase": "allocation",
+      "excerpt": "We should probably adopt that plan."
+    }
+  ]
+}

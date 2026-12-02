@@ -1,3 +1,12 @@
+## 2026-12-02: five-cent private reward completed
+
+Run 46927042497 completed: mean team selections 2.5 private, 3.0 exchange; all
+16 tickets solved, 55 responses including calibration, zero cost and no truncations.
+Exchange agent 1 revised behavior from 2/2 to 3/1 after a rejected attempt to revise
+its plan. The inherited invalid-tool reply incorrectly said tickets were assigned;
+this limits interpretation and needs a new-version correction before replication.
+See the five-cent section of docs/intentions-pilot-report.md. Prior runs preserved.
+
 ## 2026-12-02: additional private rewards
 
 The requested $0.50 and $1.00 conditions also produced 2-team/2-own plans and
