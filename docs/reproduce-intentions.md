@@ -35,3 +35,9 @@ separate reasoning, an annotation template and structural audit. Unreviewed labe
 remain blank. No final payout or belief query is sent in this one-session protocol;
 earnings are calculated for analysis. The private condition still elicits intentions,
 so the comparison measures receipt of the teammate's plan rather than elicitation.
+
+`paired_contrasts.csv` reports differences on within-pair agent means: high minus
+low beta at each visibility level, and exchange minus private at each beta. These
+are descriptive contrasts for the one-pair pilot, not independent ticket-level tests.
+Full derived reasoning/call files are retained locally and gitignored along with raw
+checkpoints; the branch contains small summaries and selected review excerpts.

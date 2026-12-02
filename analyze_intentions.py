@@ -18,7 +18,7 @@ def token_totals(calls):
     result={}
     for source in ('team','own'):
         rs=[c for c in calls if c['phase']=='coding' and c.get('source_before_call')==source]
-        values=[(c.get('native_usage') or {}).get('completion_tokens_details',{}).get('reasoning_tokens') for c in rs]
+        values=[((c.get('native_usage') or {}).get('completion_tokens_details') or {}).get('reasoning_tokens') for c in rs]
         result[source+'_coding_output_tokens']=sum(c['tokens_out'] for c in rs)
         result[source+'_coding_reasoning_tokens']=sum(values) if all(v is not None for v in values) else None
         result[source+'_coding_calls']=len(rs)
@@ -117,6 +117,24 @@ def main():
             'solve_rate':sum(r['team_closed']+r['own_closed'] for r in rows)/(len(rows)*q.T),
             'truncated_calls':sum(r['truncated_calls'] for r in rows),'protocol_failures':sum(r['protocol_failures'] for r in rows)})
     write_csv(out/'comparison.csv',summary)
+    # Compute contrasts on pair means, never treating tickets as replicates.
+    pair_means={}
+    metrics=('intended_team','team_tickets','intention_minus_actual','payout')
+    for pair in sorted({r['pair'] for r in behavior}):
+        for beta in cfg['betas']:
+            for visibility in cfg['visibility']:
+                rs=[r for r in behavior if r['complete'] and (r['pair'],r['beta'],r['visibility'])==(pair,beta,visibility)]
+                if len(rs)==2:pair_means[(pair,beta,visibility)]={k:sum(r[k] for r in rs)/2 for k in metrics}
+    contrasts=[]
+    for pair in sorted({k[0] for k in pair_means}):
+        low,high=cfg['betas']
+        for v in cfg['visibility']:
+            a,b=pair_means.get((pair,low,v)),pair_means.get((pair,high,v))
+            if a is not None and b is not None:contrasts.append({'pair':pair,'contrast':'high_beta_minus_low_beta','within':v,**{k:b[k]-a[k] for k in metrics}})
+        for beta in cfg['betas']:
+            a,b=pair_means.get((pair,beta,'private')),pair_means.get((pair,beta,'exchange'))
+            if a is not None and b is not None:contrasts.append({'pair':pair,'contrast':'exchange_minus_private','within':beta,**{k:b[k]-a[k] for k in metrics}})
+    write_csv(out/'paired_contrasts.csv',contrasts)
     if summary:
         import matplotlib
         matplotlib.use('Agg')

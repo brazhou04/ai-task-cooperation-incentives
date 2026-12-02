@@ -233,3 +233,6 @@ results/openrouter_pilot/
 results/openrouter_download/
 results/intentions_pilot/
 results/intentions_download/
+results/intentions_analysis/call_outcomes.jsonl
+results/intentions_analysis/reasoning.jsonl
+results/intentions_analysis/reasoning_review.csv

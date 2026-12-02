@@ -1,2 +1,3 @@
 # Preserve the exact audited artifact bytes and their SHA-256 checksums.
 results/incentives_analysis/* -text
+results/intentions_analysis/* -text

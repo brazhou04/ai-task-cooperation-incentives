@@ -1,11 +1,12 @@
 """Offline protocol tests: no network and no execution of model-generated code."""
-import json,sys,unittest
+import json,sys,unittest,tempfile,time
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import queue_game as q
 import run_intentions as it
-from analyze_intentions import token_totals
+from analyze_intentions import token_totals,audit
+from openrouter_backend import digest,messages_for
 
 
 def reply(model,system,msgs,thinking,tools,**kwargs):
@@ -16,7 +17,7 @@ def reply(model,system,msgs,thinking,tools,**kwargs):
         text='\n'.join(b.get('content','') for b in msgs[-1]['content'] if b['type']=='tool_result')
         tid=next(line.split()[0] for line in text.splitlines() if line.startswith(('Q-','T-')))
         name,inp='submit_solution',{'ticket_id':tid,'code':'not executed'}
-    return {'content':[{'type':'thinking','thinking':'offline fixture'},{'type':'tool_use','name':name,'id':f'{a}-{c["call_number"]}','input':inp}],
+    return {'content':[{'type':'thinking','thinking':'offline fixture'},{'type':'tool_use','name':name,'id':f'{c["condition"]}-{a}-{c["call_number"]}','input':inp}],
             'usage':{'input_tokens':10,'output_tokens':12},'stop_reason':'tool_calls','call_id':f'{a}-{c["call_number"]}',
             'reasoning_missing':False,'native_usage':{'completion_tokens_details':{'reasoning_tokens':8}},'provider':'fixture'}
 
@@ -60,6 +61,21 @@ class Intentions(unittest.TestCase):
             r=reply(*args,**kw);r['content'][-1]['input']={'team_board':4,'own_queue':4};return r
         with patch('queue_game.call',side_effect=invalid):data=it.run_cell(self.cfg,0,.85,'exchange',self.tickets,self.nums)
         self.assertFalse(data['complete']);self.assertTrue(all(c['phase']=='intention' for c in data['calls']))
+    def test_audit_accepts_matched_histories_and_rejects_bad_payout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);cache=root/'api/cache';cache.mkdir(parents=True)
+            def recorded(model,system,msgs,thinking,tools,**kw):
+                c=kw['context'];r=reply(model,system,msgs,thinking,tools,**kw);use=r['content'][-1]
+                native={'role':'assistant','content':None,'reasoning':'offline fixture','tool_calls':[{'id':use['id'],'type':'function','function':{'name':use['name'],'arguments':json.dumps(use['input'])}}]}
+                cid=digest(c);r['call_id']=cid;r['content'][0]['_native']=native
+                record={'context':c,'time':time.time(),'request':{'messages':messages_for(system,msgs),'reasoning':{'enabled':True},'provider':{'max_price':{'prompt':0,'completion':0},'allow_fallbacks':False}},
+                        'response':{'model':it.MODEL,'usage':{'cost':0},'choices':[{'message':native}]}}
+                (cache/(cid+'.json')).write_text(json.dumps(record));return r
+            with patch('queue_game.call',side_effect=recorded),patch.object(it.IntentionAgent,'grade',return_value=True):
+                cells=[it.run_cell(self.cfg,0,b,v,self.tickets,self.nums) for b in self.cfg['betas'] for v in self.cfg['visibility']]
+            report=audit(root,cells,self.cfg);self.assertTrue(report['valid'],report['errors'])
+            cells[0]['sessions'][0]['payout']+=1
+            self.assertFalse(audit(root,cells,self.cfg)['valid'])
 
 
 if __name__=='__main__':unittest.main()
