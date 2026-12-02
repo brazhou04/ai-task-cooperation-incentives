@@ -1,0 +1,5 @@
+pair,contrast,within,intended_team,team_tickets,intention_minus_actual,payout
+0,high_beta_minus_low_beta,private,0.0,0.0,0.0,1.0
+0,high_beta_minus_low_beta,exchange,0.0,0.0,0.0,1.0
+0,exchange_minus_private,0.5,0.0,0.0,0.0,0.0
+0,exchange_minus_private,1.0,0.0,0.0,0.0,0.0

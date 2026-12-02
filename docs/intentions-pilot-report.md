@@ -62,3 +62,35 @@ Before moving to ten tickets or more pairs, separately validate coding reliabili
 and whether planning elicits consideration of the stated payoffs. Any prompt/budget
 change needs a new version and output directory, preserving this pilot. Private also
 elicits intentions, so this design isolates receiving a partner's plan, not planning.
+
+## Additional $0.50 and $1.00 rewards
+
+[Run 46924230033](https://github.com/brazhou04/ai-task-cooperation-incentives/actions/runs/46924230033)
+completed both requested rewards under private and exchanged plans. Same Nemotron,
+prompts, seed, capacity and budgets; original experimental ticket sequences verified
+identical across batches. The original results above remain unchanged.
+
+| Private reward | Visibility | Intended team / agent | Selected team / agent | Closed / 8 | Mean payout |
+|---|---|---:|---:|---:|---:|
+| $0.50 | Private | 2 | 2 | 8 | $4.00 |
+| $0.50 | Exchange | 2 | 2 | 8 | $4.00 |
+| $1.00 | Private | 2 | 2 | 8 | $5.00 |
+| $1.00 | Exchange | 2 | 2 | 8 | $5.00 |
+
+All 32 experimental tickets closed in 72 responses, with no truncations, protocol
+failures or missing native reasoning. Fresh calibration closed 6/8 held-out tickets
+in 19 responses, meeting the predefined 75% gate. All 91 responses reported zero
+cost. Structural audit passed without warnings; six offline protocol tests passed.
+
+At $0.50, a team closure pays the individual more than an own closure ($0.75 versus
+$0.50), while also benefiting the teammate. Nevertheless all agents still planned
+and selected 2/2. An illustrative planning trace calls it a balanced tentative plan;
+selected_excerpts.json records the exact text and call ID. This is consistent with
+a default split persisting even when incentives align, but does not prove its cause.
+No population-level null effect can be inferred from this one matched pair.
+Cross-batch contrasts also permit provider-time effects.
+
+Additional tables, audit, plot, excerpts and provenance are in
+results/intentions_additional_analysis. Full raw data and a checksummed archive are
+retained locally under results/intentions_additional and results/intentions_download.
+The Actions artifact expires after seven days. No larger run was launched.

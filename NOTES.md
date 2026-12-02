@@ -1,3 +1,10 @@
+## 2026-12-02: additional private rewards
+
+The requested $0.50 and $1.00 conditions also produced 2-team/2-own plans and
+selections in both visibility conditions. All 32 experimental tickets solved; no
+truncations. See [updated report](docs/intentions-pilot-report.md). These are still
+one-pair exploratory results, including persistence when team work pays more personally.
+
 ## 2026-12-02: intention-exchange pilot completed
 
 Run 46814893146 completed all four matched cells: every agent planned and selected

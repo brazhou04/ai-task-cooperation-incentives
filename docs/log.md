@@ -1,3 +1,11 @@
+## 2026-12-02: requested additional reward runs completed
+
+Run 46924230033 tested $0.50/$1.00 with both visibility conditions. All agents
+planned and selected 2 team / 2 own; all 32 experimental tickets solved. Audit
+passed without warnings. 91 responses including calibration, zero reported cost,
+Nemotron only. Calibration closed 6/8; experimental calls had no truncations.
+Results: intentions-pilot-report.md and results/intentions_additional_analysis.
+
 ## 2026-12-02: intention-exchange pilot completed
 
 Run 46814893146 completed all four matched cells: every agent planned and selected

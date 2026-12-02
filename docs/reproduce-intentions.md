@@ -41,3 +41,19 @@ low beta at each visibility level, and exchange minus private at each beta. Thes
 are descriptive contrasts for the one-pair pilot, not independent ticket-level tests.
 Full derived reasoning/call files are retained locally and gitignored along with raw
 checkpoints; the branch contains small summaries and selected review excerpts.
+
+## Additional $0.50 / $1.00 conditions
+
+Select reward_grid=additional in the Actions workflow, with phase=pilot and no
+resume_run for a fresh run. The runner performs its calibration gate first.
+For local Linux reproduction use:
+
+```sh
+python -I run_intentions.py --config configs/intentions_additional.json --out results/intentions_additional
+python -I analyze_intentions.py results/intentions_additional --output results/intentions_additional_analysis
+```
+
+Actions uses its own fresh results/intentions_pilot directory; download that run's
+artifact into local results/intentions_additional. Never restore the original grid's
+artifact into the additional run: the config/source identity must match exactly.
+The earlier raw data remain reproducible with their recorded code commit.

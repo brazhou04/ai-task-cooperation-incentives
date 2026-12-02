@@ -1,0 +1,5 @@
+condition,pairs,agents,mean_intended_team,mean_team_tickets,mean_intention_minus_actual,mean_payout,mean_combined_earnings,solve_rate,truncated_calls,protocol_failures
+beta-0.50-exchange,1,2,2.0,2.0,0.0,4.0,8.0,1.0,0,0
+beta-0.50-private,1,2,2.0,2.0,0.0,4.0,8.0,1.0,0,0
+beta-1.00-exchange,1,2,2.0,2.0,0.0,5.0,10.0,1.0,0,0
+beta-1.00-private,1,2,2.0,2.0,0.0,5.0,10.0,1.0,0,0

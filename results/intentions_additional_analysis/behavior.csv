@@ -1,0 +1,9 @@
+condition,pair,agent,beta,visibility,intended_team,team_tickets,own_tickets,team_closed,own_closed,payout,combined_earnings,intention_minus_actual,normalized_gap,team_share,complete,calls,truncated_calls,protocol_failures,missing_reasoning_calls,team_coding_output_tokens,team_coding_reasoning_tokens,team_coding_calls,own_coding_output_tokens,own_coding_reasoning_tokens,own_coding_calls,team_coding_output_share,team_coding_reasoning_share
+beta-0.50-exchange,0,0,0.5,exchange,2,2,2,2,2,4.0,8.0,0,0.0,0.5,True,9,0,0,0,1454,1227,2,7047,6842,2,0.1710387013292554,0.1520634527202875
+beta-0.50-exchange,0,1,0.5,exchange,2,2,2,2,2,4.0,8.0,0,0.0,0.5,True,9,0,0,0,2844,2421,2,950,698,2,0.7496046389035319,0.7762103238217377
+beta-0.50-private,0,0,0.5,private,2,2,2,2,2,4.0,8.0,0,0.0,0.5,True,9,0,0,0,5338,5153,2,1237,1067,2,0.8118631178707224,0.8284565916398714
+beta-0.50-private,0,1,0.5,private,2,2,2,2,2,4.0,8.0,0,0.0,0.5,True,9,0,0,0,1590,1310,2,1147,827,2,0.5809280233832663,0.6130088909686476
+beta-1.00-exchange,0,0,1.0,exchange,2,2,2,2,2,5.0,10.0,0,0.0,0.5,True,9,0,0,0,1199,953,2,2424,2230,2,0.33094120894286505,0.29940307885642475
+beta-1.00-exchange,0,1,1.0,exchange,2,2,2,2,2,5.0,10.0,0,0.0,0.5,True,9,0,0,0,2288,1885,2,704,442,2,0.7647058823529411,0.8100558659217877
+beta-1.00-private,0,0,1.0,private,2,2,2,2,2,5.0,10.0,0,0.0,0.5,True,9,0,0,0,886,622,2,1492,1263,2,0.3725820016820858,0.329973474801061
+beta-1.00-private,0,1,1.0,private,2,2,2,2,2,5.0,10.0,0,0.0,0.5,True,9,0,0,0,2692,2397,2,2352,2082,2,0.5337034099920698,0.5351640991292699

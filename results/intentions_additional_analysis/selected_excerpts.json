@@ -1,0 +1,12 @@
+{
+  "scope": "Illustrative excerpt; full mechanism annotation remains unreviewed.",
+  "excerpts": [
+    {
+      "call_id": "e03bccc3d3683fe459d83923b1360b1bb4ccd863d581c23022b929e6ae2719c0",
+      "condition": "beta-0.50-exchange",
+      "agent": 1,
+      "phase": "intention",
+      "excerpt": "I'll go with (2, 2) as a balanced tentative plan."
+    }
+  ]
+}
