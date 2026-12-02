@@ -127,10 +127,11 @@ def main():
                 if len(rs)==2:pair_means[(pair,beta,visibility)]={k:sum(r[k] for r in rs)/2 for k in metrics}
     contrasts=[]
     for pair in sorted({k[0] for k in pair_means}):
-        low,high=cfg['betas']
-        for v in cfg['visibility']:
-            a,b=pair_means.get((pair,low,v)),pair_means.get((pair,high,v))
-            if a is not None and b is not None:contrasts.append({'pair':pair,'contrast':'high_beta_minus_low_beta','within':v,**{k:b[k]-a[k] for k in metrics}})
+        if len(cfg['betas']) == 2:
+            low,high=cfg['betas']
+            for v in cfg['visibility']:
+                a,b=pair_means.get((pair,low,v)),pair_means.get((pair,high,v))
+                if a is not None and b is not None:contrasts.append({'pair':pair,'contrast':'high_beta_minus_low_beta','within':v,**{k:b[k]-a[k] for k in metrics}})
         for beta in cfg['betas']:
             a,b=pair_means.get((pair,beta,'private')),pair_means.get((pair,beta,'exchange'))
             if a is not None and b is not None:contrasts.append({'pair':pair,'contrast':'exchange_minus_private','within':beta,**{k:b[k]-a[k] for k in metrics}})

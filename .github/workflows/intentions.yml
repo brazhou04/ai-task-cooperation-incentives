@@ -17,7 +17,7 @@ on:
         required: true
         default: original
         type: choice
-        options: [original, additional]
+        options: [original, additional, five_cents]
   push:
     branches: [codex/intention-exchange]
     paths: ['.github/workflows/intentions.yml']
@@ -61,6 +61,9 @@ jobs:
           CONFIG=configs/intentions_pilot.json
           if [ "$REWARD_GRID" = additional ]; then
             CONFIG=configs/intentions_additional.json
+          fi
+          if [ "$REWARD_GRID" = five_cents ]; then
+            CONFIG=configs/intentions_five_cents.json
           fi
           if [ "$PHASE" != pilot ]; then
             python -I run_intentions.py --config "$CONFIG" --calibration-only

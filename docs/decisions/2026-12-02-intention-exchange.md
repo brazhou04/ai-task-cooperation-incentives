@@ -97,3 +97,13 @@ The $0.50 condition aligns individual and collective incentives toward team work
 (assuming equal solve probabilities); $1.00 restores the earlier experiment's rate.
 These additional runs occur later, so cross-batch comparisons also permit provider
 time effects. The only runner change allows this explicitly approved reward grid.
+
+## Five-cent reward requested December 2
+
+The user requested a further $0.05 private reward. Run private and exchanged plans
+with the same seed, tickets, prompt, Nemotron model, capacity and budget. Fresh
+calibration precedes two experimental cells; expected 54 responses plus retries.
+A team closure pays the contributor $0.70 more than an own closure, assuming equal
+solve probability. Preserve earlier batches; this is another exploratory follow-up,
+not an independently preregistered confirmatory test. Single-beta analysis reports
+only the exchange-minus-private contrast.

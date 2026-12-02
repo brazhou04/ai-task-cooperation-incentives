@@ -241,3 +241,8 @@ results/intentions_additional/
 results/intentions_additional_analysis/reasoning.jsonl
 results/intentions_additional_analysis/reasoning_review.csv
 results/intentions_additional_analysis/call_outcomes.jsonl
+
+results/intentions_five_cents/
+results/intentions_five_cents_analysis/reasoning.jsonl
+results/intentions_five_cents_analysis/reasoning_review.csv
+results/intentions_five_cents_analysis/call_outcomes.jsonl
