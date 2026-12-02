@@ -137,3 +137,50 @@ future replication; retain this run unchanged. No further run was launched.
 Tables, plot, excerpts and checksummed provenance: results/intentions_five_cents_analysis.
 Full raw data: local results/intentions_five_cents, with archive in
 results/intentions_download. Actions artifact retention is seven days.
+
+## Nemotron 3 Ultra at $0.50 and $1.00
+
+The requested model nvidia/nemotron-3-ultra-550b-a55b:free completed
+[calibration](https://github.com/brazhou04/ai-task-cooperation-incentives/actions/runs/46929030877)
+and [the four-cell pilot](https://github.com/brazhou04/ai-task-cooperation-incentives/actions/runs/46930022609).
+The team reward remained $0.75 to each agent per successful closure. Same seed,
+four-ticket capacity, one session, matched experimental problems and 8,192-token
+response budget as Lightning. No model or paid-provider fallback.
+
+| Private reward | Visibility | Agent 0 team / own | Agent 1 team / own | Mean team selected | Mean payout |
+|---|---|---|---|---:|---:|
+| $0.50 | Private | 3 / 1 | 3 / 1 | 3.0 | $5.00 |
+| $0.50 | Exchange | 4 / 0 | 4 / 0 | 4.0 | $6.00 |
+| $1.00 | Private | 0 / 4 | 2 / 2 | 1.0 | $4.50 |
+| $1.00 | Exchange | 0 / 4 | 1 / 3 | 0.5 | $4.25 |
+
+Every agent's actual allocation matched its initial intention. All 32 experimental
+tickets closed in 72 calls; calibration closed 8/8 in 18 calls. All 90 responses
+returned native reasoning and reported zero cost, with no truncations or protocol
+failures. Structural audit passed without warnings. Seven offline protocol tests
+passed, including model selection and prompt-difference verification.
+
+All eight initial planning responses explicitly compared the personal payment rates.
+At $0.50 they recognized team tickets paid more personally; at $1.00 they recognized
+own tickets paid more personally. Several still balanced earnings against doing
+some work in both queues. For example, a $0.50/private trace called 3/1 earnings
+maximizing while reserving own-queue work, even though 4/0 has a higher personal
+return under equal success probabilities. These traces demonstrate explicit rate
+comparison, not uniformly correct optimization or a complete account of motivation.
+No maximize-earnings instruction was added; such language came from the model.
+
+**Interpretation:** unlike Lightning's uniform 2/2 in the corresponding batch,
+Ultra showed descriptive reward sensitivity in this pilot. Higher private reward
+reduced mean selected team tickets by 2.0 in private and 3.5 in exchange. This is one
+matched pair, not a population estimate. Cross-model batches ran at different times.
+The visibility differences were already present in initial plans, before disclosure
+and under identical planning prompts within each reward level. With zero plan-action
+gaps, these results do not establish a communication-induced change in behavior.
+
+Prompt v2 corrected only the misleading invalid-tool reply observed in the earlier
+five-cent Lightning run. That reply was never triggered here, so it did not enter
+Ultra's model-visible histories. Earlier datasets and prompt versions remain intact.
+
+Tables, plot, excerpts and checksummed provenance: results/intentions_ultra_analysis.
+Full raw data: local results/intentions_ultra; archive: results/intentions_download.
+Actions artifacts expire after seven days. No larger run was launched.

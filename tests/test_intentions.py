@@ -47,6 +47,20 @@ class Intentions(unittest.TestCase):
                 self.assertEqual('The other agent recorded' in work['sent'],v=='exchange')
                 self.assertNotIn('The other agent recorded',cs[0]['sent']);self.assertNotIn('Payout:',str(cs))
                 self.assertEqual(sum(c['phase']=='coding' for c in cs),4)
+    def test_configured_ultra_is_used_without_changing_payoff_prompts(self):
+        cfg=json.loads(Path('configs/intentions_ultra.json').read_text())
+        q.load_prompts(cfg['prompt']);seen=[]
+        def recording(model,*args,**kw):
+            seen.append(model);return reply(model,*args,**kw)
+        with patch('queue_game.call',side_effect=recording),patch.object(it.IntentionAgent,'grade',return_value=True):
+            data=it.run_cell(cfg,0,.5,'private',self.tickets,self.nums)
+        self.assertTrue(data['complete'],data['error'])
+        self.assertEqual(set(seen),{'openrouter/'+cfg['model']})
+        old=json.loads(Path('prompts/queue_intentions_v1.json').read_text())
+        new=json.loads(Path(cfg['prompt']).read_text())
+        self.assertNotIn('already assigned',new['messages']['err_assigned'])
+        new['messages']['err_assigned']=old['messages']['err_assigned']
+        self.assertEqual(old,new)
     def test_matched_draws_are_disjoint_and_deterministic(self):
         pool=[{'id':str(i)} for i in range(30)]
         self.assertEqual(it.draws(pool,4,42,0),it.draws(pool,4,42,0))

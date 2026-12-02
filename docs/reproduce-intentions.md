@@ -69,3 +69,18 @@ python -I analyze_intentions.py results/intentions_five_cents --output results/i
 
 Download this run's artifact into results/intentions_five_cents. There is one beta
 and two visibility conditions, so no within-batch high-minus-low beta contrast.
+
+## Ultra at $0.50 / $1.00
+
+Select reward_grid=ultra and phase=calibration first. After inspecting calibration,
+select phase=pilot and resume_run=<successful Ultra calibration run>. Model and
+prompt fingerprints must match; never restore Lightning checkpoints into Ultra.
+Download the pilot artifact to results/intentions_ultra, then run:
+
+```sh
+python -I analyze_intentions.py results/intentions_ultra --output results/intentions_ultra_analysis
+```
+
+The corresponding runner config is configs/intentions_ultra.json. Prompt v2 changes
+only the misleading invalid-tool reply; the documented comparison retains that
+difference rather than silently rewriting previous Lightning results.

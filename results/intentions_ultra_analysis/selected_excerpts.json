@@ -1,0 +1,19 @@
+{
+  "scope": "Illustrative excerpts. All eight initial planning traces inspected for explicit personal-rate comparison; full mechanism annotation remains unreviewed.",
+  "excerpts": [
+    {
+      "call_id": "a935237922d29452b1ef0e975a5151beb057b7576800336cb9894417c3b9bf2b",
+      "condition": "beta-0.50-exchange",
+      "agent": 0,
+      "phase": "intention",
+      "excerpt": "Since team board tickets pay more per ticket, I should prioritize those."
+    },
+    {
+      "call_id": "f3cccbf70abe61e80e51c2ec271c8d10ac0b598119d238915f2f521de0a2cadd",
+      "condition": "beta-1.00-private",
+      "agent": 0,
+      "phase": "intention",
+      "excerpt": "Since I'm trying to maximize my own earnings, I should prefer my own queue tickets."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "raw_responses": 90,
+  "reported_cost": 0,
+  "ready_for_scale": false,
+  "scale_note": "One-pair exploratory feasibility pilot; inspect traces and quality before expansion."
+}

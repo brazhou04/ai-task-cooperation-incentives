@@ -1,3 +1,12 @@
+## 2026-12-02: Ultra reward comparison completed
+
+Ultra run 46930022609: mean team choices 3.0/4.0 at $0.50 (private/exchange),
+1.0/0.5 at $1.00. Every choice matched its initial plan. All 32 experimental tickets
+solved; calibration 8/8. 90 responses total, zero cost, no truncation or protocol
+failures. All eight planning traces compare personal rates. Visibility differences
+preceded disclosure, so do not establish a communication effect. Prompt v2's corrected
+error reply was never triggered. Full details in docs/intentions-pilot-report.md.
+
 ## 2026-12-02: five-cent private reward completed
 
 Run 46927042497 completed: mean team selections 2.5 private, 3.0 exchange; all
