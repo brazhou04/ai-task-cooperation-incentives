@@ -107,10 +107,10 @@ class OpenRouterV7(unittest.TestCase):
         self.assertEqual(body['reasoning'], {'enabled': True, 'exclude': False, 'effort': 'medium'})
         self.assertNotIn('parallel_tool_calls', body)
         with tempfile.TemporaryDirectory() as directory:
-            client = b.Client(directory, 10, paid=True, budget=0.01, provider='wafer/fp8')
-            client.provider = 'wafer/fp8'
+            client = b.Client(directory, 10, paid=True, budget=0.01, provider='chutes/fp8')
+            client.provider = 'chutes/fp8'
             client.endpoint = {'context_length': 262144,
-                               'pricing': {'prompt': '0.00000006', 'completion': '0.00000196'}}
+                               'pricing': {'prompt': '0.000000039', 'completion': '0.00000125'}}
             with patch.object(b.urllib.request, 'urlopen') as urlopen:
                 with self.assertRaisesRegex(RuntimeError, 'budget exhausted'):
                     client.complete(body, {'call': 1})
@@ -121,15 +121,17 @@ class OpenRouterV7(unittest.TestCase):
         data = self.response()
         data['usage']['cost'] = 0.001
         with tempfile.TemporaryDirectory() as directory:
-            client = b.Client(directory, 10, paid=True, budget=5, provider='wafer/fp8')
-            client.provider = 'wafer/fp8'
+            client = b.Client(directory, 10, paid=True, budget=5, provider='chutes/fp8')
+            client.provider = 'chutes/fp8'
             client.endpoint = {'context_length': 262144,
-                               'pricing': {'prompt': '0.00000006', 'completion': '0.00000196'}}
+                               'pricing': {'prompt': '0.000000039', 'completion': '0.00000125'}}
             body = self.body(s={'api_id': b.PAID_MODEL, 'paid_run': True})
             with patch.object(b.urllib.request, 'urlopen'), patch.object(b.json, 'load', return_value=data), patch('llm.api_key', return_value='test-key'):
                 client.complete(body, {'call': 1})
+            self.assertEqual(body['provider']['only'], ['chutes/fp8'])
+            self.assertEqual(body['provider']['max_price'], {'prompt': 0.039, 'completion': 1.25})
             self.assertAlmostEqual(client.charged_or_reserved, 0.001)
-            resumed = b.Client(directory, 10, paid=True, budget=5, provider='wafer/fp8')
+            resumed = b.Client(directory, 10, paid=True, budget=5, provider='chutes/fp8')
             self.assertAlmostEqual(resumed.charged_or_reserved, 0.001)
             self.assertEqual(resumed.count, 1)
 

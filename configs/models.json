@@ -52,12 +52,12 @@
         "off": null
       },
       "price_per_mtok": {
-        "input": 0.06,
-        "output": 1.96,
-        "cache_read": 0.059,
-        "cache_write": 0.06
+        "input": 0.039,
+        "output": 1.25,
+        "cache_read": 0.0039,
+        "cache_write": 0.039
       },
-      "price_source": "OpenRouter endpoint API 2026-12-03: wafer/fp8. Authorized first replication or smoke only, explicit budget <= $5."
+      "price_source": "OpenRouter endpoint API 2026-12-03: chutes/fp8. Authorized medium first replication; actual usage.cost controls budget."
     }
   }
 }

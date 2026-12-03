@@ -172,3 +172,5 @@ The default-effort paid attempt failed at the 262K context limit; the user then
 explicitly selected medium reasoning for Qwen. The separate replacement attempt
 uses a $3.66 ceiling, with prior failed data retained and total exposure <= $5.
 Do not silently pool the default-effort failure with the explicit-medium protocol.
+
+User authorized switching to Chutes FP8 after repeated Wafer HTTP 429 failures. New attempt pins chutes/fp8, medium reasoning, pair 0 across all eight conditions and seven sessions, unchanged full history. Output: results/qwen_v7_replication1_chutes_medium. Cap $3.47; prior conservative exposure $1.525296144, combined maximum $4.995296144. No automatic provider fallback. Pricing caps per million: $0.039 input, $1.25 output. Provider is recorded in resume identity and raw requests. Failed Wafer attempts remain separate.

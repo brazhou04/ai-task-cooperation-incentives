@@ -70,8 +70,9 @@ def audit(rows, calls, sessions):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--smoke', action='store_true')
-    ap.add_argument('--paid-run', action='store_true', help='explicit paid authorization, Wafer pinned')
+    ap.add_argument('--paid-run', action='store_true', help='explicit paid authorization, selected provider pinned')
     ap.add_argument('--initial-replication', action='store_true', help='pair 0, all eight cells, seven sessions')
+    ap.add_argument('--provider', choices=sorted(backend.PAID_PROVIDERS), default='chutes/fp8')
     ap.add_argument('--budget', type=float, default=0)
     ap.add_argument('--offline', action='store_true', help='fake-model harness check; no API or code execution')
     ap.add_argument('--out', required=True)
@@ -119,6 +120,7 @@ def main():
                'run_qwen_v7.py', 'prompts/queue_game_v7.json', 'configs/models.json']
     identity = {'configs': configs, 'sessions': sessions, 'pairs': pairs, 'offline': args.offline,
                 'actual_model': selected_model, 'paid_run': args.paid_run, 'budget': args.budget,
+                'provider': args.provider if args.paid_run else None,
                 'sources': {p: backend.digest((ROOT / p).read_text(encoding='utf-8')) for p in sources},
                 'tickets': backend.digest(pool)}
     manifest = out / 'manifest.json'
@@ -137,7 +139,7 @@ def main():
         llm.check_ready(selected_model)
         backend.CLIENT = backend.Client(out / 'api', args.request_limit,
             rpm=60 if args.paid_run else 15, paid=args.paid_run, budget=args.budget,
-            provider='wafer/fp8' if args.paid_run else None)
+            provider=args.provider if args.paid_run else None)
         backend.CLIENT.preflight()
         grader = Grader(out / 'grades')
         grader.validate()

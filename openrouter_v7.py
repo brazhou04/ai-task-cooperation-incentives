@@ -1,4 +1,4 @@
-"""Free-only OpenRouter transport. Raw records are durable before parsing."""
+"""Budget-capped OpenRouter transport. Raw records are durable before parsing."""
 import contextvars
 import hashlib
 import json
@@ -12,6 +12,8 @@ import urllib.request
 
 MODEL = 'qwen/qwen3.8-27b:free'
 PAID_MODEL = 'qwen/qwen3.8-27b'
+PAID_PROVIDERS = {'wafer/fp8': {'prompt': 0.06, 'completion': 1.96},
+                  'chutes/fp8': {'prompt': 0.039, 'completion': 1.25}}
 CONTEXT = contextvars.ContextVar('openrouter_context', default=None)
 CLIENT = None
 
@@ -134,8 +136,8 @@ class Client:
         self.count = len(self.ledger.read_text().splitlines()) if self.ledger.exists() else 0
         self.provider = None
         self.paid, self.budget, self.requested_provider = paid, budget, provider
-        if paid and (not 0 < budget <= 5 or provider != 'wafer/fp8'):
-            raise ValueError('Paid run requires Wafer and a budget in (0, $5]')
+        if paid and (not 0 < budget <= 5 or provider not in PAID_PROVIDERS):
+            raise ValueError('Paid run requires an approved pinned provider and a budget in (0, $5]')
         self.model = PAID_MODEL if paid else MODEL
         self.endpoint = None
         entries = [json.loads(s) for s in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
@@ -156,26 +158,26 @@ class Client:
         required = {'tools', 'reasoning', 'response_format', 'max_tokens', 'tool_choice', 'parallel_tool_calls'}
         if self.paid:
             required.remove('parallel_tool_calls')
-            required.add('structured_outputs')
+            required.update({'structured_outputs', 'reasoning_effort'})
         good = [e for e in data['data'].get('endpoints', [])
                 if (self.paid or float(e['pricing']['prompt']) == float(e['pricing']['completion']) == 0)
                 and required <= set(e.get('supported_parameters', []))]
         if self.paid:
             good = [e for e in good if e.get('tag') == self.requested_provider
-                    and float(e['pricing']['prompt']) <= 0.06 / 1e6
-                    and float(e['pricing']['completion']) <= 1.96 / 1e6]
+                    and float(e['pricing']['prompt']) <= PAID_PROVIDERS[self.requested_provider]['prompt'] / 1e6
+                    and float(e['pricing']['completion']) <= PAID_PROVIDERS[self.requested_provider]['completion'] / 1e6]
         if not good:
             atomic(self.out / 'availability.json', {'available': False,
-                'reason': 'No free endpoint advertising required reasoning, tools and structured outputs',
+                'reason': 'No eligible endpoint advertising required reasoning, tools and structured outputs',
                 'checked_at': time.time(), 'endpoint_count': len(data['data'].get('endpoints', []))})
-            raise RuntimeError('No free endpoint advertising required reasoning, tools and structured outputs; metadata saved')
+            raise RuntimeError('No eligible endpoint advertising required reasoning, tools and structured outputs; metadata saved')
         previous = self.out / 'selected-provider.json'
         if previous.exists():
             old = json.loads(previous.read_text(encoding='utf-8'))
             selected = old.get('tag') or old['provider_name']
             good = [e for e in good if (e.get('tag') or e['provider_name']) == selected]
             if not good:
-                raise RuntimeError('Previously pinned free provider unavailable; refusing provider change on resume')
+                raise RuntimeError('Previously pinned provider unavailable; refusing provider change on resume')
         endpoint = sorted(good, key=lambda e: e.get('tag') or e.get('provider_name', ''))[0]
         self.provider = endpoint.get('tag') or endpoint['provider_name']
         self.endpoint = endpoint
@@ -191,7 +193,7 @@ class Client:
             raise RuntimeError('Request model differs from authorized client')
         body['provider']['only'] = [self.provider]
         if self.paid:
-            body['provider']['max_price'] = {'prompt': 0.06, 'completion': 1.96}
+            body['provider']['max_price'] = dict(PAID_PROVIDERS[self.requested_provider])
         key = digest({'context': context, 'body': body})
         path = self.out / 'cache' / (key + '.json')
         if path.exists():
