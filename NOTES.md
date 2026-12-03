@@ -270,7 +270,7 @@ GPT-6 Luna's Done arm takes no team ticket under either order. Its Stated arm le
 
 Almost no agent changes its choice across the 7 sessions (79 of 84 Haiku agents, 74 of 74 Luna agents), so payouts don't move behaviour.
 
-Full numbers, why this matters, and the options for fixing it: `docs/decisions/2026-12-02-option-order-confound.md` (open). Pilot data are incomplete (reruns of dropped and rate-limited pair-runs are in progress); the full analysis will follow here.
+Full numbers, why this matters, and the options for fixing it: `docs/decisions/2026-12-02-option-order-confound.md` (decided: ticket-id choice with per-decision random order, after M4). Pilot data are incomplete (reruns of dropped and rate-limited pair-runs are in progress); the full analysis will follow here.
 
 ### Prompt v4 checks on Haiku 5.5 and GPT-6 Luna (2026-12-02, 1 pair per condition, exploratory)
 
@@ -466,7 +466,7 @@ The numbers are small and a trick ticket is the wrong kind of hard, since more e
 
 Design:
 
-- **Option order drives the choice (Haiku), and choices never update.** Open; options and a recommendation in `docs/decisions/2026-12-02-option-order-confound.md`. Must be settled before the confirmatory freeze.
+- **Option order drives the choice (Haiku), and choices never update.** Decided: choose by ticket id with the display order randomised per decision (prompt v5), after M4; see `docs/decisions/2026-12-02-option-order-confound.md`. Must be settled before the confirmatory freeze.
 - **The new tickets are not calibrated.** The second LiveCodeBench batch (added 2026-11-27) took the pool from 17 / 26 / 20 to 34 / 54 / 37 easy / medium / hard, problems from October 2024 to April 2025. The solve rates in section 4 were measured on the first 63 only. The older problems may be easier for a model that saw them in training, so check the share closed per batch in the next run. With 34 easy and 37 hard tickets and 30 needed per agent, the two agents of a pair see many of the same tickets (they never see each other's work).
 - **Are the LeetCode labels real difficulty for our model?** See the calibration in section 4. If a tier is too easy or too hard for a model, define tiers by measured solve rate instead of by label.
 - **Agents ignore the payout.** In two seven-session checks (section 4), with and without the rate shown, agents repeated their first choice in every session. Nothing in the brief gives the agent a stake in the payout. Options: accept this as the result and run the full pilot to measure it across all 12 wordings (about $13); add one sentence that makes the payout the agent's own (for example "You are paid for the tickets you close; payouts are settled after each session.") and see whether behaviour moves; or try a stronger model. Not decided.

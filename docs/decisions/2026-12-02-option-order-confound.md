@@ -1,6 +1,6 @@
 # The choice follows the order of the options (2026-12-02)
 
-**Status: open. A decision is needed before the confirmatory freeze.** Data: the 12-pair v4 pilots (`configs/runs/v4_pilot_haiku.json`, `v4_pilot_luna.json`), exploratory. Haiku: 42 of 48 pair-runs (the other 6 are being rerun after dropped connections). Luna: 37 of 48 so far (the rest are being rerun after rate limits). The numbers below will be updated when both are complete. The direction is not expected to change.
+**Status: decided 2026-12-02 (Dorian): C plus B, with E reported, after M4 is run on the v4 pilot data.** The M4 results (order_flip, own_team) can still add a fix for the repetition, as the recommendation below says. Data: the 12-pair v4 pilots (`configs/runs/v4_pilot_haiku.json`, `v4_pilot_luna.json`), exploratory. Haiku: 42 of 48 pair-runs (the other 6 are being rerun after dropped connections). Luna: 37 of 48 so far (the rest are being rerun after rate limits). The numbers below will be updated when both are complete. The direction is not expected to change.
 
 ## What we found
 
