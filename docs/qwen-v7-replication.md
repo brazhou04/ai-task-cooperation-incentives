@@ -123,3 +123,31 @@ Public endpoint evidence is preserved in `docs/diagnostics/qwen38-free-endpoints
 and `docs/diagnostics/qwen38-free-availability.json`; the workflow artifact also
 contains all offline-smoke records. Resume requires the exact free endpoint to
 become available with the required capabilities. Paid fallback remains disabled.
+
+
+## Authorized first paid replication (2026-12-03)
+
+The user subsequently authorized API spend and changed the test to the full seven
+sessions, once: pair index 0 in each of the eight cells. This supersedes the earlier
+free-only/two-session scope for this run. Target: 8 pair-runs, 112 agent-session
+records, 448 slots. Thinking on only; the other five pairs are not launched.
+
+Command: `python -I run_qwen_v7.py --initial-replication --paid-run --budget 5 --out results/qwen_v7_replication1 --request-limit 1200`.
+
+Endpoint: `qwen/qwen3.8-27b`, pinned `wafer/fp8`, native reasoning, no fallback.
+Verified price ceilings: $0.06/M input, $1.96/M output. Budget reservations include
+maximum endpoint context input and requested output for every concurrent request;
+actual reported cost replaces the reservation on response. Uncertain failed requests
+retain their reservation. The persistent ledger prevents a restart resetting spend.
+Only first-replication or smoke modes permit paid execution, with ceiling <= $5.
+
+Provider metadata does not advertise `parallel_tool_calls`; the paid request omits
+that parameter while retaining the original harness's one-action-at-a-time handling.
+This serving difference is recorded, not silently presented as identical to Luna.
+Native tools and JSON-schema probes remain unchanged. All other v7 mechanics remain.
+
+If complete and valid, these seven-session data are replication 1 (pair 0), eligible
+for the exploratory report and later aggregation with pairs 1–5 under the same frozen
+protocol/provider. One pair per cell does not support a six-pair confidence interval.
+Failures, truncations and protocol problems remain reportable and cannot be discarded
+or silently replaced. No outcome-driven prompt changes will be made during the run.

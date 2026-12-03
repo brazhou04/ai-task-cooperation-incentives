@@ -42,6 +42,22 @@
         "cache_write": 0
       },
       "price_source": "User-selected free endpoint; runtime requires zero-priced provider and zero reported usage.cost."
+    },
+    "qwen/qwen3.8-27b": {
+      "provider": "openrouter",
+      "api_id": "qwen/qwen3.8-27b",
+      "paid_run": true,
+      "reasoning": {
+        "on": "enabled; provider native reasoning",
+        "off": null
+      },
+      "price_per_mtok": {
+        "input": 0.06,
+        "output": 1.96,
+        "cache_read": 0.059,
+        "cache_write": 0.06
+      },
+      "price_source": "OpenRouter endpoint API 2026-12-03: wafer/fp8. Authorized first replication or smoke only, explicit budget <= $5."
     }
   }
 }

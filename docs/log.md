@@ -2,6 +2,15 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-03 — First paid Qwen replication authorized
+
+User requested paid API use, then seven sessions once rather than a shortened smoke.
+Pair 0 across all eight cells, native thinking on, wafer/fp8 pinned, $5 ceiling.
+Added conservative concurrent budget reservations and restart-safe cost accounting.
+63 offline tests: 54 pass, nine dataset-dependent skips; seven-session fake run passes.
+This run is eligible for the exploratory report if validation passes; other pairs
+remain unlaunched. See qwen-v7-replication.md for the frozen settings.
+
 ## 2026-12-03 — Qwen smoke attempted; free endpoint unavailable
 
 Smoke workflow 47174202634 passed offline checks, then stopped at the availability

@@ -70,15 +70,23 @@ def audit(rows, calls, sessions):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--smoke', action='store_true')
+    ap.add_argument('--paid-run', action='store_true', help='explicit paid authorization, Wafer pinned')
+    ap.add_argument('--initial-replication', action='store_true', help='pair 0, all eight cells, seven sessions')
+    ap.add_argument('--budget', type=float, default=0)
     ap.add_argument('--offline', action='store_true', help='fake-model harness check; no API or code execution')
     ap.add_argument('--out', required=True)
     ap.add_argument('--request-limit', type=int, default=400)
     args = ap.parse_args()
+    if args.smoke and args.initial_replication:
+        ap.error('choose smoke or initial replication, not both')
+    if args.paid_run and (not (args.smoke or args.initial_replication) or not 0 < args.budget <= 5):
+        ap.error('--paid-run requires smoke/initial replication and a budget in (0, $5]')
     if args.request_limit < 1:
         ap.error('positive request limit required')
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    sessions, pairs = (2, 1) if args.smoke else (7, 6)
+    sessions, pairs = (2, 1) if args.smoke else (7, 1 if args.initial_replication else 6)
+    selected_model = backend.PAID_MODEL if args.paid_run else backend.MODEL
     configs = {c: json.loads((ROOT / f'configs/runs/v7_{c}_qwen38.json').read_text()) for c in CONDITIONS}
     for c, config in configs.items():
         a = config['args']
@@ -110,6 +118,7 @@ def main():
     sources = ['queue_game.py', 'lcb.py', 'llm.py', 'openrouter_v7.py', 'isolated_grader.py',
                'run_qwen_v7.py', 'prompts/queue_game_v7.json', 'configs/models.json']
     identity = {'configs': configs, 'sessions': sessions, 'pairs': pairs, 'offline': args.offline,
+                'actual_model': selected_model, 'paid_run': args.paid_run, 'budget': args.budget,
                 'sources': {p: backend.digest((ROOT / p).read_text(encoding='utf-8')) for p in sources},
                 'tickets': backend.digest(pool)}
     manifest = out / 'manifest.json'
@@ -125,8 +134,10 @@ def main():
             'sampling': 'provider defaults; no temperature or API seed override',
             'request_limit': args.request_limit})
     if not args.offline:
-        llm.check_ready(backend.MODEL)
-        backend.CLIENT = backend.Client(out / 'api', args.request_limit)
+        llm.check_ready(selected_model)
+        backend.CLIENT = backend.Client(out / 'api', args.request_limit,
+            rpm=60 if args.paid_run else 15, paid=args.paid_run, budget=args.budget,
+            provider='wafer/fp8' if args.paid_run else None)
         backend.CLIENT.preflight()
         grader = Grader(out / 'grades')
         grader.validate()
@@ -137,7 +148,7 @@ def main():
             raise SystemExit('Grader image changed; refusing to mix grading environments on resume')
         backend.atomic(grade_path, grade_spec)
     q.Agent = ObservedAgent
-    model = 'fake' if args.offline else backend.MODEL
+    model = 'fake' if args.offline else selected_model
     report = []
     for pair in range(pairs):
         for c in CONDITIONS:

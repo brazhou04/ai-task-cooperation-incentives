@@ -158,3 +158,12 @@ closed-model-only restriction for this branch. No paid fallback, full-study laun
 or resumption of the cancelled Ultra/v3 run is authorized. Use run_qwen_v7.py;
 models still go through llm.py. Generated code must run in the isolated Docker
 grader. Details and explicit platform deviations: docs/qwen-v7-replication.md.
+
+### Updated authorization: first paid replication
+
+The user subsequently authorized paid API execution and requested seven sessions
+once (pair 0 in all eight cells), thinking on. Use the pinned wafer/fp8 endpoint for
+qwen/qwen3.8-27b with <= $5 total budget and 1,200-request cap. This supersedes the
+free-only/two-session instruction for this first replication. Preserve failures;
+no automatic provider fallback or launch of the other five pairs. Successful data
+may enter the exploratory report as replication 1, with one pair per cell.

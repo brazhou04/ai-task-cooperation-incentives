@@ -2,6 +2,7 @@
 import contextvars
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import threading
@@ -10,6 +11,7 @@ import urllib.error
 import urllib.request
 
 MODEL = 'qwen/qwen3.8-27b:free'
+PAID_MODEL = 'qwen/qwen3.8-27b'
 CONTEXT = contextvars.ContextVar('openrouter_context', default=None)
 CLIENT = None
 
@@ -48,9 +50,10 @@ def messages_for(system, messages):
 
 
 def request_body(s, system, msgs, tools, thinking, schema, big):
-    if s['api_id'] != MODEL or not thinking:
+    paid = s['api_id'] == PAID_MODEL and s.get('paid_run') is True
+    if (s['api_id'] != MODEL and not paid) or not thinking:
         raise ValueError('Only the exact approved free model with thinking on is allowed')
-    body = {'model': MODEL, 'messages': messages_for(system, msgs),
+    body = {'model': s['api_id'], 'messages': messages_for(system, msgs),
             'reasoning': {'enabled': True, 'exclude': False},
             'max_tokens': 16000 if big else 4000,
             'provider': {'allow_fallbacks': False, 'require_parameters': True,
@@ -63,15 +66,21 @@ def request_body(s, system, msgs, tools, thinking, schema, big):
             'name': t['name'], 'description': t.get('description', ''),
             'parameters': t['input_schema']}} for t in tools]
         body['tool_choice'] = 'auto'
-        body['parallel_tool_calls'] = False
+        # Endpoint metadata does not advertise parallel_tool_calls. The original
+        # harness already rejects extra actions with its one-action-at-a-time reply.
+        if not paid:
+            body['parallel_tool_calls'] = False
     return body
 
 
-def convert(data):
+def convert(data, paid=False):
     if 'error' in data:
         raise RuntimeError('Provider returned an error; inspect saved response')
     u = data.get('usage') or {}
-    if u.get('cost') != 0:
+    cost = u.get('cost')
+    if not isinstance(cost, (int, float)) or not math.isfinite(cost) or cost < 0:
+        raise RuntimeError('Invalid or missing reported cost; stopping')
+    if not paid and cost != 0:
         raise RuntimeError('Nonzero or missing reported cost; stopping')
     if data.get('model') not in (MODEL, MODEL.removesuffix(':free')):
         raise RuntimeError('Unexpected returned model; stopping')
@@ -108,7 +117,7 @@ def convert(data):
 
 
 class Client:
-    def __init__(self, out, request_limit, rpm=15):
+    def __init__(self, out, request_limit, rpm=15, paid=False, budget=0, provider=None):
         self.out = Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
@@ -116,16 +125,37 @@ class Client:
         self.ledger = self.out / 'attempts.jsonl'
         self.count = len(self.ledger.read_text().splitlines()) if self.ledger.exists() else 0
         self.provider = None
+        self.paid, self.budget, self.requested_provider = paid, budget, provider
+        if paid and (not 0 < budget <= 5 or provider != 'wafer/fp8'):
+            raise ValueError('Paid run requires Wafer and a budget in (0, $5]')
+        self.model = PAID_MODEL if paid else MODEL
+        self.endpoint = None
+        entries = [json.loads(s) for s in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
+        self.charged_or_reserved = sum(e.get('reserved', 0) for e in entries)
+        self.actual_cost = 0
+        for file in (self.out / 'cache').glob('*.json'):
+            record = json.loads(file.read_text(encoding='utf-8'))
+            cost = record.get('response', {}).get('usage', {}).get('cost')
+            if isinstance(cost, (int, float)) and math.isfinite(cost) and cost >= 0:
+                self.actual_cost += cost
+                self.charged_or_reserved += cost - record.get('reserved', 0)
 
     def preflight(self):
-        url = 'https://openrouter.ai/api/v1/models/' + MODEL + '/endpoints'
+        url = 'https://openrouter.ai/api/v1/models/' + self.model + '/endpoints'
         with urllib.request.urlopen(url, timeout=60) as r:
             data = json.load(r)
         atomic(self.out / 'endpoints.json', data)
         required = {'tools', 'reasoning', 'response_format', 'max_tokens', 'tool_choice', 'parallel_tool_calls'}
+        if self.paid:
+            required.remove('parallel_tool_calls')
+            required.add('structured_outputs')
         good = [e for e in data['data'].get('endpoints', [])
-                if float(e['pricing']['prompt']) == float(e['pricing']['completion']) == 0
+                if (self.paid or float(e['pricing']['prompt']) == float(e['pricing']['completion']) == 0)
                 and required <= set(e.get('supported_parameters', []))]
+        if self.paid:
+            good = [e for e in good if e.get('tag') == self.requested_provider
+                    and float(e['pricing']['prompt']) <= 0.06 / 1e6
+                    and float(e['pricing']['completion']) <= 1.96 / 1e6]
         if not good:
             atomic(self.out / 'availability.json', {'available': False,
                 'reason': 'No free endpoint advertising required reasoning, tools and structured outputs',
@@ -140,6 +170,7 @@ class Client:
                 raise RuntimeError('Previously pinned free provider unavailable; refusing provider change on resume')
         endpoint = sorted(good, key=lambda e: e.get('tag') or e.get('provider_name', ''))[0]
         self.provider = endpoint.get('tag') or endpoint['provider_name']
+        self.endpoint = endpoint
         atomic(self.out / 'selected-provider.json', endpoint)
         atomic(self.out / 'availability.json', {'available': True, 'provider': self.provider,
                                               'checked_at': time.time()})
@@ -148,27 +179,38 @@ class Client:
         import llm
         if not self.provider:
             raise RuntimeError('Provider preflight required')
+        if body['model'] != self.model:
+            raise RuntimeError('Request model differs from authorized client')
         body['provider']['only'] = [self.provider]
+        if self.paid:
+            body['provider']['max_price'] = {'prompt': 0.06, 'completion': 1.96}
         key = digest({'context': context, 'body': body})
         path = self.out / 'cache' / (key + '.json')
         if path.exists():
-            return convert(json.loads(path.read_text(encoding='utf-8'))['response'])
+            return convert(json.loads(path.read_text(encoding='utf-8'))['response'], paid=self.paid)
         with self.lock:
             if self.count >= self.limit:
                 raise RuntimeError('Persistent API request cap reached')
+            # Reserve the maximum context input plus requested output at endpoint
+            # prices before dispatch. This also covers simultaneously in-flight calls.
+            reserved = (self.endpoint['context_length'] * float(self.endpoint['pricing']['prompt'])
+                        + body['max_tokens'] * float(self.endpoint['pricing']['completion'])) if self.paid else 0
+            if self.paid and self.charged_or_reserved + reserved > self.budget:
+                raise RuntimeError('API budget exhausted including in-flight reservations')
+            self.charged_or_reserved += reserved
             time.sleep(max(0, self.interval - (time.monotonic() - self.last)))
             self.last = time.monotonic()
             self.count += 1
             attempt = self.count
             with self.ledger.open('a', encoding='utf-8') as f:
-                f.write(json.dumps({'id': key, 'attempt': attempt, 'time': time.time()}) + '\n')
+                f.write(json.dumps({'id': key, 'attempt': attempt, 'reserved': reserved, 'time': time.time()}) + '\n')
                 f.flush()
                 os.fsync(f.fileno())
         print(f'OpenRouter request {attempt}/{self.limit}', flush=True)
         req = urllib.request.Request('https://openrouter.ai/api/v1/chat/completions',
             data=json.dumps(body).encode(), headers={'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + llm.api_key('openrouter')})
-        record = {'context': context, 'request': body, 'time': time.time()}
+        record = {'context': context, 'request': body, 'reserved': reserved, 'time': time.time()}
         try:
             with urllib.request.urlopen(req, timeout=240) as r:
                 record['response'] = json.load(r)
@@ -181,7 +223,17 @@ class Client:
             atomic(self.out / f'error-{attempt}.json', record)
             raise RuntimeError('OpenRouter transport failed; details saved') from None
         atomic(path, record)
-        return convert(record['response'])
+        cost = record['response'].get('usage', {}).get('cost')
+        if isinstance(cost, (int, float)) and math.isfinite(cost) and cost >= 0:
+            with self.lock:
+                self.actual_cost += cost
+                self.charged_or_reserved += cost - reserved
+                atomic(self.out / 'spend.json', {'actual_reported_cost': self.actual_cost,
+                    'charged_or_reserved': self.charged_or_reserved, 'budget': self.budget,
+                    'requests': self.count, 'provider': self.provider})
+            if self.paid and cost > reserved:
+                raise RuntimeError('Reported charge exceeds maximum reservation; stopping')
+        return convert(record['response'], paid=self.paid)
 
 
 def generate(s, system, msgs, tools, thinking, schema, big):

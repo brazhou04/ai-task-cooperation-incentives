@@ -92,6 +92,41 @@ class OpenRouterV7(unittest.TestCase):
         result = b.convert(data)
         self.assertEqual(result['content'][-1]['input'], {'_unparsed_arguments': '{broken'})
 
+    def test_paid_cost_requires_explicit_mode_and_budget_before_dispatch(self):
+        data = self.response()
+        data['usage']['cost'] = 0.001
+        self.assertEqual(b.convert(data, paid=True)['usage_norm']['output'], 50)
+        with self.assertRaises(RuntimeError):
+            b.convert(data)
+        body = self.body(s={'api_id': b.PAID_MODEL, 'paid_run': True})
+        self.assertNotIn('parallel_tool_calls', body)
+        with tempfile.TemporaryDirectory() as directory:
+            client = b.Client(directory, 10, paid=True, budget=0.01, provider='wafer/fp8')
+            client.provider = 'wafer/fp8'
+            client.endpoint = {'context_length': 262144,
+                               'pricing': {'prompt': '0.00000006', 'completion': '0.00000196'}}
+            with patch.object(b.urllib.request, 'urlopen') as urlopen:
+                with self.assertRaisesRegex(RuntimeError, 'budget exhausted'):
+                    client.complete(body, {'call': 1})
+                urlopen.assert_not_called()
+            self.assertEqual(client.count, 0)
+
+    def test_paid_charge_settles_and_persists_for_resume(self):
+        data = self.response()
+        data['usage']['cost'] = 0.001
+        with tempfile.TemporaryDirectory() as directory:
+            client = b.Client(directory, 10, paid=True, budget=5, provider='wafer/fp8')
+            client.provider = 'wafer/fp8'
+            client.endpoint = {'context_length': 262144,
+                               'pricing': {'prompt': '0.00000006', 'completion': '0.00000196'}}
+            body = self.body(s={'api_id': b.PAID_MODEL, 'paid_run': True})
+            with patch.object(b.urllib.request, 'urlopen'), patch.object(b.json, 'load', return_value=data), patch('llm.api_key', return_value='test-key'):
+                client.complete(body, {'call': 1})
+            self.assertAlmostEqual(client.charged_or_reserved, 0.001)
+            resumed = b.Client(directory, 10, paid=True, budget=5, provider='wafer/fp8')
+            self.assertAlmostEqual(resumed.charged_or_reserved, 0.001)
+            self.assertEqual(resumed.count, 1)
+
     def test_preflight_empty_and_resume_provider_change_fail_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             client = b.Client(directory, 5)
