@@ -1,3 +1,9 @@
+## 2026-12-03 — Repetition report and figures
+
+Implementing offline aggregation on codex/repetition-report from original main.
+No experiment runner changes. Inputs are original queue logs or downloaded v3
+replication checkpoints; reference previews use Haiku data only.
+
 # Progress log
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.

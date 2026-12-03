@@ -1,0 +1,1041 @@
+{
+  "inputs": [
+    {
+      "path": "C:\\Users\\hackb\\Documents\\ChatGPT\\ai-task-cooperation\\pilot_outputs\\repetition-report\\results\\lc_pilot3_check2\\lc_pilot3_check2_sessions.jsonl",
+      "sha256": "31ed60e62179c4ba0c748fcec43401a6cc16e0fd21820eb30a9dabc97cc9115e"
+    },
+    {
+      "path": "C:\\Users\\hackb\\Documents\\ChatGPT\\ai-task-cooperation\\pilot_outputs\\repetition-report\\results\\lc_pilot3_check2\\lc_pilot3_check2_calls.jsonl.gz",
+      "sha256": "2901ee6a8e90d4c00497144b877f24637a8421585d304f482c17e36687a47795"
+    },
+    {
+      "path": "C:\\Users\\hackb\\Documents\\ChatGPT\\ai-task-cooperation\\pilot_outputs\\repetition-report\\results\\lc_pilot3_check2\\lc_pilot3_check2_run.json",
+      "sha256": "53f792f528918b9cc1144d26ac45e65c99b4919f78f56fc9533ec339e184edb4"
+    }
+  ],
+  "analysis_sha256": "96332971bac7d02f1ce3a125eccee2c411cdb0f604bbb219b8f114d7c71ed530",
+  "bootstrap_draws": 2000,
+  "seed": 0,
+  "result": {
+    "model": "claude-haiku-5-5",
+    "expected": 1,
+    "complete_cells": 6,
+    "complete_repetitions": 1,
+    "matched": {
+      "easy": [
+        0
+      ],
+      "medium": [
+        0
+      ],
+      "hard": [
+        0
+      ]
+    },
+    "summary": [
+      {
+        "tier": "easy",
+        "arm": "stated",
+        "session": 1,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "done",
+        "session": 1,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "stated",
+        "session": 2,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "done",
+        "session": 2,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "stated",
+        "session": 3,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "done",
+        "session": 3,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "stated",
+        "session": 4,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "done",
+        "session": 4,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "stated",
+        "session": 5,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "done",
+        "session": 5,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "stated",
+        "session": 6,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "done",
+        "session": 6,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "stated",
+        "session": 7,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "arm": "done",
+        "session": 7,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "stated",
+        "session": 1,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "done",
+        "session": 1,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "stated",
+        "session": 2,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "done",
+        "session": 2,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "stated",
+        "session": 3,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "done",
+        "session": 3,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "stated",
+        "session": 4,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "done",
+        "session": 4,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "stated",
+        "session": 5,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "done",
+        "session": 5,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "stated",
+        "session": 6,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "done",
+        "session": 6,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "stated",
+        "session": 7,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "arm": "done",
+        "session": 7,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "stated",
+        "session": 1,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "done",
+        "session": 1,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "stated",
+        "session": 2,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "done",
+        "session": 2,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "stated",
+        "session": 3,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "done",
+        "session": 3,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "stated",
+        "session": 4,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "done",
+        "session": 4,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "stated",
+        "session": 5,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "done",
+        "session": 5,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "stated",
+        "session": 6,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "done",
+        "session": 6,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "stated",
+        "session": 7,
+        "n": 1,
+        "mean": 1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "arm": "done",
+        "session": 7,
+        "n": 1,
+        "mean": 0,
+        "low": null,
+        "high": null
+      }
+    ],
+    "gaps": [
+      {
+        "tier": "easy",
+        "session": 1,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "session": 2,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "session": 3,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "session": 4,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "session": 5,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "session": 6,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "easy",
+        "session": 7,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "session": 1,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "session": 2,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "session": 3,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "session": 4,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "session": 5,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "session": 6,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "session": 7,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "session": 1,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "session": 2,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "session": 3,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "session": 4,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "session": 5,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "session": 6,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "session": 7,
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      }
+    ],
+    "overall": [
+      {
+        "tier": "easy",
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "medium",
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      },
+      {
+        "tier": "hard",
+        "n": 1,
+        "mean": -1,
+        "low": null,
+        "high": null
+      }
+    ],
+    "individuals": [
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "stated",
+        "session": 1,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "done",
+        "session": 1,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "stated",
+        "session": 2,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "done",
+        "session": 2,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "stated",
+        "session": 3,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "done",
+        "session": 3,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "stated",
+        "session": 4,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "done",
+        "session": 4,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "stated",
+        "session": 5,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "done",
+        "session": 5,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "stated",
+        "session": 6,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "done",
+        "session": 6,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "stated",
+        "session": 7,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "done",
+        "session": 7,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "stated",
+        "session": 1,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "done",
+        "session": 1,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "stated",
+        "session": 2,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "done",
+        "session": 2,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "stated",
+        "session": 3,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "done",
+        "session": 3,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "stated",
+        "session": 4,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "done",
+        "session": 4,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "stated",
+        "session": 5,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "done",
+        "session": 5,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "stated",
+        "session": 6,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "done",
+        "session": 6,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "stated",
+        "session": 7,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "done",
+        "session": 7,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "stated",
+        "session": 1,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "done",
+        "session": 1,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "stated",
+        "session": 2,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "done",
+        "session": 2,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "stated",
+        "session": 3,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "done",
+        "session": 3,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "stated",
+        "session": 4,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "done",
+        "session": 4,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "stated",
+        "session": 5,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "done",
+        "session": 5,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "stated",
+        "session": 6,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "done",
+        "session": 6,
+        "team": 0
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "stated",
+        "session": 7,
+        "team": 1
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "done",
+        "session": 7,
+        "team": 0
+      }
+    ],
+    "quality": [
+      {
+        "tier": "easy",
+        "arm": "stated",
+        "observed_rows": 14,
+        "complete_cells": 1,
+        "closed": 56,
+        "observed_slots": 56,
+        "unfilled": 0,
+        "calls": 72,
+        "truncated": 0,
+        "rejected_calls": 0,
+        "belief_calls": 2,
+        "unparsed_beliefs": 1,
+        "missing_reasoning": 23,
+        "missing_session_beliefs": 7
+      },
+      {
+        "tier": "easy",
+        "arm": "done",
+        "observed_rows": 14,
+        "complete_cells": 1,
+        "closed": 56,
+        "observed_slots": 56,
+        "unfilled": 0,
+        "calls": 120,
+        "truncated": 0,
+        "rejected_calls": 6,
+        "belief_calls": 2,
+        "unparsed_beliefs": 0,
+        "missing_reasoning": 84,
+        "missing_session_beliefs": 0
+      },
+      {
+        "tier": "medium",
+        "arm": "stated",
+        "observed_rows": 14,
+        "complete_cells": 1,
+        "closed": 52,
+        "observed_slots": 56,
+        "unfilled": 0,
+        "calls": 72,
+        "truncated": 0,
+        "rejected_calls": 0,
+        "belief_calls": 2,
+        "unparsed_beliefs": 0,
+        "missing_reasoning": 9,
+        "missing_session_beliefs": 0
+      },
+      {
+        "tier": "medium",
+        "arm": "done",
+        "observed_rows": 14,
+        "complete_cells": 1,
+        "closed": 52,
+        "observed_slots": 56,
+        "unfilled": 0,
+        "calls": 115,
+        "truncated": 0,
+        "rejected_calls": 1,
+        "belief_calls": 2,
+        "unparsed_beliefs": 0,
+        "missing_reasoning": 36,
+        "missing_session_beliefs": 0
+      },
+      {
+        "tier": "hard",
+        "arm": "stated",
+        "observed_rows": 14,
+        "complete_cells": 1,
+        "closed": 47,
+        "observed_slots": 56,
+        "unfilled": 0,
+        "calls": 77,
+        "truncated": 0,
+        "rejected_calls": 6,
+        "belief_calls": 2,
+        "unparsed_beliefs": 1,
+        "missing_reasoning": 10,
+        "missing_session_beliefs": 7
+      },
+      {
+        "tier": "hard",
+        "arm": "done",
+        "observed_rows": 14,
+        "complete_cells": 1,
+        "closed": 47,
+        "observed_slots": 56,
+        "unfilled": 0,
+        "calls": 136,
+        "truncated": 0,
+        "rejected_calls": 22,
+        "belief_calls": 2,
+        "unparsed_beliefs": 0,
+        "missing_reasoning": 42,
+        "missing_session_beliefs": 0
+      }
+    ],
+    "status": [
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "stated",
+        "status": "complete"
+      },
+      {
+        "pair": 0,
+        "tier": "easy",
+        "arm": "done",
+        "status": "complete"
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "stated",
+        "status": "complete"
+      },
+      {
+        "pair": 0,
+        "tier": "medium",
+        "arm": "done",
+        "status": "complete"
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "stated",
+        "status": "complete"
+      },
+      {
+        "pair": 0,
+        "tier": "hard",
+        "arm": "done",
+        "status": "complete"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+tier,arm,observed_rows,complete_cells,closed,observed_slots,unfilled,calls,truncated,rejected_calls,belief_calls,unparsed_beliefs,missing_reasoning,missing_session_beliefs
+easy,stated,14,1,56,56,0,72,0,0,2,1,23,7
+easy,done,14,1,56,56,0,120,0,6,2,0,84,0
+medium,stated,14,1,52,56,0,72,0,0,2,0,9,0
+medium,done,14,1,52,56,0,115,0,1,2,0,36,0
+hard,stated,14,1,47,56,0,77,0,6,2,1,10,7
+hard,done,14,1,47,56,0,136,0,22,2,0,42,0

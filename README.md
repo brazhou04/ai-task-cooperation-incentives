@@ -178,3 +178,9 @@ curl -L -o data/livecodebench/test5.jsonl https://huggingface.co/datasets/liveco
 ```
 
 The hidden tests in these files are stored as a Python pickle. Do not load them with `pickle.loads`; `lcb.py` decodes them with an unpickler that refuses every global.
+
+## Offline repetition report
+
+See [report generation and figures](docs/repetition-report.md) for combining original-v3
+OpenRouter replication artifacts. A clearly labelled Haiku reference preview is in
+`results/repetition_report_haiku_reference/report.html`. This branch adds analysis only.
