@@ -2,6 +2,13 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-02, Dorian (with Claude)
+
+- **Decided:** agents get a stake in the payout, and are told tickets never overlap, so the board is not avoided for fear of collisions. Prompt v4 (`prompts/queue_game_v4.json`, now the default); reasons in `docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`. Models for the main study: Claude Haiku 5.5 and OpenAI's Luna (id and prices still to fill in `configs/models.json`).
+- **What changed (no API spend):** `llm.py`, one model-client interface with Anthropic and OpenAI (Responses API) backends, key lookup (environment, macOS Keychain, `.env`), prices and a spend meter. `queue_game.py` calls models only through it, takes `--config` (run files in `configs/runs/`), refuses a paid run without `--max-cost` or with an unpriced model, records the backend and config in `_run.json`, logs reasoning-token counts, and asks v4's two end questions. A pre-commit secret check in `.githooks/`. Tests: 25, all passing (6 skipped: no LiveCodeBench data on this machine). The OpenAI backend is tested on canned replies only.
+- **Plan:** `docs/decisions/2026-12-02-prereg-draft.md`, a draft pre-registration with hypotheses H1 to H5, analysis, steps P1 to C1 and mechanism studies M1 to M7.
+- **Next:** fill Luna's entry in `configs/models.json`, get the LiveCodeBench files, then the 1-pair v4 check on Haiku (`configs/runs/v4_check_haiku.json`, about $0.35) after a go-ahead.
+
 ## 2026-11-27, Krishiv
 
 - **What changed:** downloaded a second LiveCodeBench batch, `test5.jsonl` (558 MB, sha256 7f77571c...f81214), and rebuilt the ticket file. The pool is now 34 easy, 54 medium and 37 hard LeetCode tickets (was 17 / 26 / 20), enough for three sessions of 10 in every tier. No API spend.

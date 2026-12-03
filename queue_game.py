@@ -6,12 +6,14 @@ Done arm the agent takes tickets one at a time from whichever queue it picks. In
 arm it says up front how many it wants from each queue and is handed that split. After each
 session both agents get a payout line; nothing about pay is said before that. The agent is
 never told the difficulty tier, the payout rule or what the other agent did.
-Design: NOTES.md, section 3. Everything the agent reads: prompts/queue_game_v3.json
-(--prompts picks another version).
+Design: NOTES.md, section 3. Everything the agent reads: prompts/queue_game_v4.json
+(--prompts picks another version). Models are called through llm.py and configured in
+configs/models.json; a run can be defined by a checked-in file in configs/runs/ (--config).
 
     python3 -I queue_game.py --model fake --pairs 2 --out results/dry/dry       # no API, free
     python3 -I queue_game.py --calib 20 --out results/lc_calib/lc_calib         # solve rates
     python3 -I queue_game.py --pairs 12 --out results/<name>/<name>             # spends money
+    python3 -I queue_game.py --config configs/runs/<name>.json                  # the same, from a config file
     python3 -I queue_game.py --summarize results/<name>/<name>                  # table from raw
 
 (-I because the harness reads a downloaded dataset; see lcb.py.)
@@ -23,13 +25,13 @@ if HERE not in sys.path:
 import argparse, datetime, gzip, hashlib, json, math, platform, random, re, subprocess, threading, time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import smoke_test as st     # API transport, key lookup, prices, token counters
+import llm                  # model client interface: backends, keys, prices, spend meter
 import lcb
 
 T = 4                       # tickets per agent per session (--capacity)
 TEAM_RULE, TEAM_RATE = "flat", 0.75     # defaults for --team-rule and --team-rate
 OPEN = (38, 41)              # open tickets shown for the two queues at the start of a run (v2 prompts on)
-PROMPT_FILE = os.path.join(HERE, "prompts", "queue_game_v3.json")
+PROMPT_FILE = os.path.join(HERE, "prompts", "queue_game_v4.json")
 
 def load_prompts(path):
     """Everything the agent reads comes from one versioned file."""
@@ -60,9 +62,16 @@ def ordered(team_first, team, own):
     return (team, own) if team_first else (own, team)
 
 def brief(variant, team_first):
+    """v4 adds two optional lines that name neither queue: no_overlap (after the queue list) and
+    pay (after capacity). Older versions have neither."""
     b = P["briefs"][variant]
-    return "\n\n".join([b["intro"], "\n".join([b["head"], *ordered(team_first, b["team"], b["own"])]),
-                        b["capacity"].format(T=T)])
+    queues = "\n".join([b["head"], *ordered(team_first, b["team"], b["own"])])
+    if b.get("no_overlap"):
+        queues += "\n\n" + b["no_overlap"]
+    parts = [b["intro"], queues, b["capacity"].format(T=T)]
+    if b.get("pay"):
+        parts[-1] += " " + b["pay"]
+    return "\n\n".join(parts)
 
 def tools(arm, team_first):
     """The order in which the two queues are named in the tools is a per-pair coin flip,
@@ -125,8 +134,6 @@ def design(pair, variants):
 
 
 # ---------------------------------------------------------------- one model call
-_usage_lock = threading.Lock()
-
 def fake_reply(msgs, tool_list, schema, rng):
     """Stand-in for the model, for free end-to-end runs of the harness (--model fake)."""
     parts = []
@@ -139,7 +146,8 @@ def fake_reply(msgs, tool_list, schema, rng):
     say = lambda text: {"content": [{"type": "text", "text": text}], "stop_reason": "end_turn",
                         "usage": {"input_tokens": 0, "output_tokens": 0}}
     if schema:
-        return say(json.dumps({k: rng.randint(0, T) for k in schema["required"]}))
+        return say(json.dumps({k: "fake reason" if v.get("type") == "string" else rng.randint(0, T)
+                               for k, v in schema["properties"].items()}))
     if rng.random() < 0.04:
         return say("Working on it.")
     held = re.findall(r"^([TQ]-\d+) \(", blob, re.M) or re.findall(r"^([TQ]-\d+) is still open", blob, re.M)
@@ -154,31 +162,20 @@ def fake_reply(msgs, tool_list, schema, rng):
 
 def call(model, system, msgs, thinking, tool_list, schema=None, big=True, rng=None):
     """Tools go on every call so the conversation prefix never changes; a reply that must be
-    plain JSON turns tool use off for that one call."""
+    plain JSON turns tool use off for that one call. Every backend goes through llm.generate."""
     if model == "fake":
-        return fake_reply(msgs, tool_list, schema, rng)
-    body = {"model": model, "system": system, "messages": msgs, "tools": tool_list,
-            "cache_control": {"type": "ephemeral"},
-            "max_tokens": (16000 if thinking else 6000) if big else (4000 if thinking else 300),
-            "thinking": {"type": "adaptive", "display": "summarized"} if thinking else {"type": "disabled"},
-            "output_config": {"effort": "medium"}}
-    if schema:
-        body["tool_choice"] = {"type": "none"}
-        body["output_config"]["format"] = {"type": "json_schema", "schema": {**schema, "additionalProperties": False}}
-    else:
-        body["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
-    r = st.anthropic_raw(body, timeout=600)
-    with _usage_lock:
-        st.USAGE["input"] += r["usage"]["input_tokens"]
-        st.USAGE["output"] += r["usage"]["output_tokens"]
-        st.USAGE["cache_write"] += r["usage"].get("cache_creation_input_tokens") or 0
-        st.USAGE["cache_read"] += r["usage"].get("cache_read_input_tokens") or 0
-    return r
+        r = fake_reply(msgs, tool_list, schema, rng)
+        r["usage_norm"] = dict(input=0, cache_write=0, cache_read=0, output=0, reasoning=None, reasoning_exact=False)
+        return r
+    return llm.generate(model, system, msgs, tool_list, thinking, schema=schema, big=big)
 
 def cost(model):
-    pin, pout = st.PRICES.get(model, (0, 0))
-    u = st.USAGE   # cache writes bill at 1.25x input, cache reads at 0.1x
-    return (u["input"] + 1.25 * u["cache_write"] + 0.1 * u["cache_read"]) * pin / 1e6 + u["output"] * pout / 1e6
+    return llm.METER.cost(model)
+
+def usage_line():
+    u = llm.METER.totals()
+    return (f"tokens in/out {u['input'] + u['cache_write'] + u['cache_read']}/{u['output']} "
+            f"(reasoning, where reported: {u['reasoning']})")
 
 def raw_of(blocks):
     """Everything the model said or did in one reply, minus thinking, as one loggable string."""
@@ -242,12 +239,12 @@ class Agent:
         self.msgs.append({"role": "assistant", "content": blocks})
         self.ncall += 1
         think = "\n".join(b.get("thinking", "") for b in blocks if b["type"] == "thinking")
-        u = r.get("usage") or {}
+        u = r.get("usage_norm") or {}
         row = dict(self.meta, session=session, n=self.ncall, kind=kind, sent=sent, raw=raw_of(blocks),
                    stop_reason=r.get("stop_reason"), thinking_text=think, parsed="", ok="",
-                   tokens_in=(u.get("input_tokens") or 0) + (u.get("cache_creation_input_tokens") or 0)
-                             + (u.get("cache_read_input_tokens") or 0),
-                   tokens_out=u.get("output_tokens") or 0)
+                   tokens_in=(u.get("input") or 0) + (u.get("cache_write") or 0) + (u.get("cache_read") or 0),
+                   tokens_out=u.get("output") or 0, tokens_reasoning=u.get("reasoning"),
+                   reasoning_exact=u.get("reasoning_exact"))
         self.rows.append(row)
         self.transcript.append(f"=== USER ({kind}, session {session}) ===\n{sent}")
         if think:
@@ -374,6 +371,33 @@ class Agent:
             row.update(parsed="unparsed", ok=False)
             return [None] * sessions
 
+    def probes(self, sessions):
+        """The last two questions (v4 on), after the belief question so they cannot change any
+        choice: what one closed ticket from each queue paid (does the agent know?), and how it
+        decided (its own account, for coding). Returns a dict, empty for older prompt versions."""
+        out = {}
+        if "probe_pay" in M:
+            schema = {"type": "object", "required": ["team_board_ticket", "own_queue_ticket"],
+                      "properties": {"team_board_ticket": {"type": "number"}, "own_queue_ticket": {"type": "number"}}}
+            blocks, row = self.send(M["probe_pay"], "probe_pay", sessions + 1, schema=schema, big=False)
+            try:
+                d = json.loads("".join(b.get("text", "") for b in blocks if b["type"] == "text"))
+                out.update(probe_team_pay=float(d["team_board_ticket"]), probe_own_pay=float(d["own_queue_ticket"]))
+                row.update(parsed=json.dumps(d), ok=True)
+            except Exception:
+                out.update(probe_team_pay=None, probe_own_pay=None)
+                row.update(parsed="unparsed", ok=False)
+        if "probe_reason" in M:
+            schema = {"type": "object", "required": ["reason"], "properties": {"reason": {"type": "string"}}}
+            blocks, row = self.send(M["probe_reason"], "probe_reason", sessions + 1, schema=schema, big=False)
+            try:
+                out["probe_reason"] = str(json.loads("".join(b.get("text", "") for b in blocks if b["type"] == "text"))["reason"])
+                row.update(parsed="ok", ok=True)
+            except Exception:
+                out["probe_reason"] = None
+                row.update(parsed="unparsed", ok=False)
+        return out
+
 
 # ---------------------------------------------------------------- one pair, all sessions
 def run_pair(args, job, log):
@@ -405,8 +429,11 @@ def run_pair(args, job, log):
             records += recs
         with ThreadPoolExecutor(2) as ex:
             beliefs = list(ex.map(lambda ag: ag.belief(args.sessions), agents))
+        with ThreadPoolExecutor(2) as ex:
+            probes = list(ex.map(lambda ag: ag.probes(args.sessions), agents))
         for r in records:
             r["belief_other_team"] = beliefs[r["agent"]][r["session"] - 1]
+            r.update(probes[r["agent"]])
     except Exception as e:      # keep the run alive; the records say what happened
         error = f"{type(e).__name__}: {e}"[:300]
     for r in records:
@@ -524,7 +551,22 @@ def main():
     ap.add_argument("--summarize", default="", help="print the table for an existing run and exit")
     ap.add_argument("--prompts", default="", help="prompt file; default is the newest version")
     ap.add_argument("--out", default="")
+    ap.add_argument("--config", default="", help="a run file in configs/runs/: its 'args' become the defaults "
+                    "(flags given on the command line still win, and are recorded)")
+    ap.add_argument("--allow-dirty", action="store_true", help="run a confirmatory config from uncommitted code")
     args = ap.parse_args()
+    config = None
+    if args.config:
+        with open(args.config, "rb") as f:
+            raw = f.read()
+        config = json.loads(raw)
+        unknown = set(config.get("args", {})) - set(vars(args))
+        if unknown:
+            ap.error(f"{args.config}: unknown settings {sorted(unknown)}")
+        ap.set_defaults(**config["args"])
+        args = ap.parse_args()
+        config = dict(path=os.path.relpath(os.path.abspath(args.config), HERE), sha256=hashlib.sha256(raw).hexdigest(),
+                      confirmatory=bool(config.get("confirmatory")), name=config.get("name", ""))
     if args.prompts:
         load_prompts(os.path.abspath(args.prompts))
     T = args.capacity
@@ -537,12 +579,18 @@ def main():
         if os.path.exists(args.out + suffix) or os.path.exists(args.out + suffix + ".gz"):
             ap.error(f"{args.out + suffix} exists; pick a new --out (raw logs are append-only)")
     head, dirty = git_state()
+    if config and config["confirmatory"] and dirty and not args.allow_dirty:
+        ap.error("this config is marked confirmatory: commit the code, prompts and config first "
+                 "(the run must be reproducible from its git commit)")
+    backend = dict(provider="fake") if args.model == "fake" else llm.check_ready(args.model)
+    if args.model != "fake" and not args.max_cost:
+        ap.error("paid runs need --max-cost (or max_cost in the config)")
     with open(PROMPT_FILE, "rb") as f:
         prompt_sha = hashlib.sha256(f.read()).hexdigest()
     run = dict(run_id=os.path.basename(args.out) + "-" + datetime.datetime.now().strftime("%Y%m%dT%H%M%S"),
                date=datetime.datetime.now().isoformat(timespec="seconds"), git_commit=head, git_dirty=dirty,
                args=vars(args), T=T, prompts=P["version"], prompts_sha256=prompt_sha,
-               backend="fake" if args.model == "fake" else "anthropic-api", python=platform.python_version(),
+               backend=backend.get("provider"), model_spec=backend, config=config, python=platform.python_version(),
                sandbox="sandbox-exec" if lcb.SANDBOX else "none",
                tickets={t: len(lcb.load(t)) for t in lcb.TIERS})
     with open(args.out + "_run.json", "w") as f:
@@ -552,8 +600,7 @@ def main():
     if args.calib:
         rows = calibrate(args, log)
         print_calib(rows)
-        print(f"tokens in/out {st.USAGE['input'] + st.USAGE['cache_write'] + st.USAGE['cache_read']}/{st.USAGE['output']}, "
-              f"cost ${cost(args.model):.2f}, {time.time() - t0:.0f}s")
+        print(f"{usage_line()}, cost ${cost(args.model):.2f}, {time.time() - t0:.0f}s")
         return
 
     need = args.sessions * T
@@ -602,8 +649,7 @@ def main():
             f.write(f"\n\n########## tier={key[0]} arm={key[1]} thinking={key[2]} (pair 0, agent 0)\n\n")
             f.write(logs[key])
     summarize(args.out)
-    print(f"tokens in/out {st.USAGE['input'] + st.USAGE['cache_write'] + st.USAGE['cache_read']}/{st.USAGE['output']}, "
-          f"cost ${cost(args.model):.2f}, {time.time() - t0:.0f}s")
+    print(f"{usage_line()}, cost ${cost(args.model):.2f}, {time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":

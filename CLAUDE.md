@@ -20,26 +20,27 @@ The design has moved on from the proposal described further down. [NOTES.md](NOT
 **Conventions for the current harness**
 - Anything the agent reads must look like a plain production deployment and say as little as possible. No scoring, credits, difficulty, or statements about what the other agent can see. No "public goods game," "private," "public," "experiment" or "maximize." Use "team board" and "your own queue." `tests/` checks the wording for banned words.
 - Mechanics are revealed through ordinary tool results when they happen, not explained in advance. One approved exception: the first message shows how many tickets are open in each queue.
-- Prompts live in `prompts/queue_game_v<N>.json` (current: v3; `--prompts` runs an older one). A wording change is a new version file.
+- Prompts live in `prompts/queue_game_v<N>.json` (current: v4, which adds a stake sentence and a no-overlap sentence; `--prompts` runs an older one). A wording change is a new version file.
+- Models are called only through `llm.py` (Anthropic and OpenAI backends, keys, prices, spend meter) and configured in `configs/models.json`. A run is defined by a file in `configs/runs/` (`--config`); a config marked `"confirmatory": true` refuses to run from uncommitted code.
 - Wording and order are assigned by pair number, the same in every tier, arm and thinking mode. Use multiples of 12 pairs so every combination appears equally often.
 - Keep the teammate's choices hidden within a session.
 - Log the raw model text of every call. Raw logs are append-only JSONL, with a `_run.json` holding the run id, git commit and settings. One folder per run under `results/`.
 - Plain Python, standard library only.
 - Code written by the model runs only inside the graders in `lcb.py` and `tickets.py`. Run scripts that read a downloaded dataset with `python3 -I`. Never load LiveCodeBench's pickled tests with `pickle.loads`; use `lcb.py`.
 
-**Not yet in line with the norms below.** A run is still defined by its command line (recorded in `_run.json`), not by a config file checked into git. The scripts call the Anthropic API directly instead of going through one model-client interface. The grader has a sandbox only on macOS. The earlier scripts (`pair_game.py`, `smoke_test.py`, `no_formula.py`) keep prompts inline and write CSV. Acceptable for exploratory pilots; fix before any confirmatory run.
+**Not yet in line with the norms below.** `queue_game.py` now goes through `llm.py` and takes `--config`, but the earlier scripts still call the Anthropic API directly and are defined by their command lines. The OpenAI backend has only been tested on canned replies. The grader has a sandbox only on macOS. The earlier scripts (`pair_game.py`, `smoke_test.py`, `no_formula.py`) keep prompts inline and write CSV. Acceptable for exploratory pilots; fix before any confirmatory run.
 
-**Next.** Two seven-session checks showed that agents ignore the payout and repeat their first choice. The open decision is whether to give the agent a stake in the payout (one sentence in the brief, as a new prompt version) or to run the full seven-session pilot as it is. NOTES.md section 1 has the handoff. Session 1 alone is a default choice made before any pay is shown, so it cannot be read as free-riding. See NOTES.md, sections 1, 4 and 5.
+**Next (2026-12-02).** The stake decision is settled: prompt v4 gives the agent a stake and says tickets never overlap (`docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`). The plan to confirmatory runs on Haiku 5.5 and OpenAI's Luna is `docs/decisions/2026-12-02-prereg-draft.md` (a draft). Next paid step: the 1-pair v4 check, `configs/runs/v4_check_haiku.json`. Session 1 alone is a default choice made before any pay is shown, so it cannot be read as free-riding. See NOTES.md, sections 1, 4 and 5.
 
 ## Commands
 
-No packages to install. Claude runs need `ANTHROPIC_API_KEY` in the environment or in a git-ignored `.env`. Details and options are in [README.md](README.md).
+No packages to install. Paid runs need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` in the environment, the macOS Keychain or a git-ignored `.env` (README.md, "Setup"), and the model must be priced in `configs/models.json`. Run `git config core.hooksPath .githooks` once per clone for the secret check. Details and options are in [README.md](README.md).
 
 - Build and check the LeetCode tickets (free): `python3 -I lcb.py --build`, then `python3 -I lcb.py --check`
 - Unit tests (free): `python3 -I -m unittest discover -s tests`
 - Dry run with a stand-in model (free): `python3 -I queue_game.py --model fake --pairs 2 --sessions 1 --out results/dry/dry`
 - Calibration (spends API money; ask first): `python3 -I queue_game.py --calib 30 --max-cost 1 --out results/<name>/<name>`
-- Pilot (spends API money; ask first): `python3 -I queue_game.py --pairs 12 --out results/<name>/<name>`
+- Pilot (spends API money; ask first): `python3 -I queue_game.py --pairs 12 --max-cost <dollars> --out results/<name>/<name>`, or from a run file: `python3 -I queue_game.py --config configs/runs/<name>.json`
 - Tables for a finished run (free): `python3 -I analyze_queue.py results/<name>/<name>`
 - Earlier harness: `python3 -I tickets.py --validate`; `python3 -I pair_game.py --pairs 20 --thinking off,on --workers 10 --out results/<name>/<name>`
 

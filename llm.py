@@ -1,0 +1,314 @@
+"""One model-client interface for every backend (CLAUDE.md: "put the model behind an interface").
+
+    generate(model, system, msgs, tools, thinking, schema=None, big=True) -> reply
+
+The conversation format is Anthropic's Messages format, because the harness already speaks it:
+`msgs` is a list of {"role", "content": [blocks]} with text, tool_use, tool_result and thinking
+blocks, and `tools` is a list of {"name", "description", "input_schema", "strict"}. The reply is
+in the same shape, plus a provider-neutral usage record:
+
+    {"content": [blocks], "stop_reason": "tool_use" | "end_turn" | "max_tokens",
+     "usage": <provider's raw usage>, "usage_norm": {...}}
+
+usage_norm = {input, cache_write, cache_read, output, reasoning, reasoning_exact}. `input` is
+uncached input; `output` includes reasoning tokens on both providers. `reasoning` is the
+provider's own count of reasoning tokens where it reports one (OpenAI), else None (Anthropic
+reports thinking only inside output_tokens), and `reasoning_exact` says which.
+
+Backends:
+- anthropic: the Messages API. The request body is exactly the one queue_game.py sent before this
+  module existed (prompt caching, adaptive summarized thinking, effort "medium").
+- openai: the Responses API, stateless (store=false). Reasoning items come back encrypted and are
+  kept inside our thinking blocks (key "_openai") so they can be passed back on the next turn, as
+  Claude's thinking blocks are. Only the reasoning *summary* is readable, on both providers.
+
+Every model has an entry in configs/models.json: provider, API id, prices, and what thinking
+"off" and "on" mean for it. A model without prices cannot be run, so --max-cost always works.
+
+API keys, in this order: the environment (ANTHROPIC_API_KEY, OPENAI_API_KEY), then the macOS
+Keychain (service "ai-task-cooperation/<provider>"), then a git-ignored .env next to this file.
+Keys never appear in logs, run files or error messages.
+"""
+import json, os, shutil, subprocess, threading, time, urllib.error, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MODELS_FILE = os.path.join(HERE, "configs", "models.json")
+ENV_FILE = os.path.join(HERE, ".env")
+ENV_NAMES = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
+KEYCHAIN_SERVICE = "ai-task-cooperation/{provider}"
+ANTHROPIC_URL, ANTHROPIC_VERSION = "https://api.anthropic.com/v1/messages", "2026-10-21"
+OPENAI_URL = "https://api.openai.com/v1/responses"
+
+
+# ---------------------------------------------------------------- model registry
+def load_models(path=MODELS_FILE):
+    with open(path) as f:
+        return json.load(f)["models"]
+
+def spec(model, models=None):
+    """The configs/models.json entry for `model`, checked. Raises SystemExit with what to fix."""
+    models = models if models is not None else load_models()
+    if model not in models:
+        raise SystemExit(f"{model!r} is not in configs/models.json. Add it (provider, api_id, prices, thinking).")
+    s = dict(models[model], name=model)
+    s.setdefault("api_id", model)
+    missing = [k for k in ("provider", "api_id", "price_per_mtok") if not s.get(k)]
+    if missing:
+        raise SystemExit(f"configs/models.json entry {model!r} is missing {', '.join(missing)}. "
+                         "Fill them in from the provider's model and pricing pages before running.")
+    if s["provider"] not in ENV_NAMES:
+        raise SystemExit(f"{model!r}: unknown provider {s['provider']!r}")
+    return s
+
+
+# ---------------------------------------------------------------- keys
+_keys, _key_lock = {}, threading.Lock()
+
+def _from_keychain(provider):
+    if not shutil.which("security"):
+        return None
+    r = subprocess.run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE.format(provider=provider), "-w"],
+                       capture_output=True, text=True)
+    return (r.stdout.strip() or None) if r.returncode == 0 else None
+
+def _from_env_file(name, path):
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        for line in f:
+            if line.strip().startswith(name + "="):
+                return line.strip().split("=", 1)[1].strip().strip("\"'") or None
+    return None
+
+def api_key(provider, env_file=ENV_FILE, use_keychain=True):
+    """The key for `provider`, from the environment, the Keychain or .env (in that order)."""
+    with _key_lock:
+        if provider in _keys:
+            return _keys[provider]
+        name = ENV_NAMES[provider]
+        key = os.environ.get(name) or (use_keychain and _from_keychain(provider)) or _from_env_file(name, env_file)
+        if not key:
+            raise SystemExit(f"No {provider} key. Set {name}, or store it in the Keychain under service "
+                             f"'{KEYCHAIN_SERVICE.format(provider=provider)}', or put {name}=... in .env (git-ignored).")
+        _keys[provider] = key
+        return key
+
+def key_source(provider, env_file=ENV_FILE):
+    """Where the key would come from (for the run record), never the key itself."""
+    name = ENV_NAMES[provider]
+    if os.environ.get(name):
+        return "environment"
+    if _from_keychain(provider):
+        return "keychain"
+    if _from_env_file(name, env_file):
+        return ".env"
+    return "missing"
+
+def redact(text):
+    for key in list(_keys.values()):
+        if key:
+            text = text.replace(key, "[redacted]")
+    return text
+
+
+# ---------------------------------------------------------------- spend meter
+class Meter:
+    """Token totals and dollars across a run, per model. Thread-safe."""
+    FIELDS = ("input", "cache_write", "cache_read", "output", "reasoning")
+
+    def __init__(self):
+        self.lock, self.by_model, self.prices = threading.Lock(), {}, {}
+
+    def add(self, model, norm, prices):
+        with self.lock:
+            t = self.by_model.setdefault(model, dict.fromkeys(self.FIELDS, 0))
+            for k in self.FIELDS:
+                t[k] += norm.get(k) or 0
+            self.prices[model] = prices
+
+    def cost(self, model=None):
+        with self.lock:
+            return sum(price(t, self.prices[m]) for m, t in self.by_model.items() if model in (None, m))
+
+    def totals(self):
+        with self.lock:
+            out = dict.fromkeys(self.FIELDS, 0)
+            for t in self.by_model.values():
+                for k in self.FIELDS:
+                    out[k] += t[k]
+            return out
+
+def price(norm, p):
+    """Dollars for one usage record at per-million-token prices p. Reasoning is inside output."""
+    return (norm.get("input", 0) * p["input"] + norm.get("cache_write", 0) * p.get("cache_write", p["input"])
+            + norm.get("cache_read", 0) * p.get("cache_read", p["input"]) + norm.get("output", 0) * p["output"]) / 1e6
+
+METER = Meter()
+
+
+# ---------------------------------------------------------------- transport
+def post(url, body, headers, tries=6, timeout=600):
+    """POST JSON with retries on rate limits, overload and network errors."""
+    for attempt in range(tries):
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            detail = redact(e.read().decode(errors="replace"))[:2000]
+            retryable = e.code in (408, 409, 429) or e.code >= 500
+            if not retryable or attempt == tries - 1:
+                raise RuntimeError(f"API error {e.code} from {url}: {detail}") from None
+            time.sleep(float(e.headers.get("retry-after") or min(60, 2 ** attempt)))
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt == tries - 1:
+                raise RuntimeError(f"network error calling {url}: {redact(str(e))}") from None
+            time.sleep(min(60, 2 ** attempt))
+    raise RuntimeError(f"no reply from {url} after {tries} tries")
+
+
+def max_tokens(thinking, big):
+    return (16000 if thinking else 6000) if big else (4000 if thinking else 300)
+
+
+# ---------------------------------------------------------------- anthropic
+def anthropic_body(s, system, msgs, tools, thinking, schema, big):
+    body = {"model": s["api_id"], "system": system, "messages": msgs, "tools": tools,
+            "cache_control": {"type": "ephemeral"}, "max_tokens": max_tokens(thinking, big),
+            "thinking": {"type": "adaptive", "display": "summarized"} if thinking else {"type": "disabled"},
+            "output_config": {"effort": s.get("effort", "medium")}}
+    if schema:
+        body["tool_choice"] = {"type": "none"}
+        body["output_config"]["format"] = {"type": "json_schema", "schema": {**schema, "additionalProperties": False}}
+    else:
+        body["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
+    return body
+
+def anthropic_norm(u):
+    return dict(input=u.get("input_tokens") or 0, cache_write=u.get("cache_creation_input_tokens") or 0,
+                cache_read=u.get("cache_read_input_tokens") or 0, output=u.get("output_tokens") or 0,
+                reasoning=None, reasoning_exact=False)
+
+def anthropic_generate(s, system, msgs, tools, thinking, schema, big):
+    headers = {"Content-Type": "application/json", "x-api-key": api_key("anthropic"),
+               "anthropic-version": ANTHROPIC_VERSION}
+    r = post(ANTHROPIC_URL, anthropic_body(s, system, msgs, tools, thinking, schema, big), headers)
+    r["usage_norm"] = anthropic_norm(r.get("usage") or {})
+    return r
+
+
+# ---------------------------------------------------------------- openai (Responses API)
+def openai_effort(s, thinking):
+    """The reasoning effort for thinking off/on, from configs/models.json; None = send no reasoning
+    parameter (a model without reasoning)."""
+    r = s.get("reasoning") or {}
+    effort = r.get("on" if thinking else "off")
+    if thinking and not effort:
+        raise SystemExit(f"{s['name']}: configs/models.json gives no reasoning effort for thinking 'on'.")
+    return effort
+
+def to_openai_tools(tools):
+    return [{"type": "function", "name": t["name"], "description": t.get("description", ""),
+             "parameters": t["input_schema"], "strict": bool(t.get("strict"))} for t in tools]
+
+def to_openai_input(msgs):
+    """Anthropic-format messages -> Responses API input items, order preserved."""
+    items = []
+    for m in msgs:
+        content = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]
+        for b in content:
+            t = b.get("type")
+            if m["role"] == "user":
+                if t == "tool_result":
+                    out = b.get("content")
+                    if isinstance(out, list):
+                        out = "\n".join(x.get("text", "") for x in out)
+                    items.append({"type": "function_call_output", "call_id": b["tool_use_id"], "output": out or ""})
+                elif t == "text":
+                    items.append({"role": "user", "content": [{"type": "input_text", "text": b["text"]}]})
+            else:
+                if t == "thinking" and b.get("_openai"):
+                    items.append(b["_openai"])
+                elif t == "text" and b.get("text"):
+                    items.append({"role": "assistant", "content": b["text"]})
+                elif t == "tool_use":
+                    items.append({"type": "function_call", "call_id": b["id"], "name": b["name"],
+                                  "arguments": json.dumps(b.get("input") or {})})
+    return items
+
+def openai_body(s, system, msgs, tools, thinking, schema, big):
+    effort = openai_effort(s, thinking)
+    body = {"model": s["api_id"], "instructions": system, "input": to_openai_input(msgs),
+            "tools": to_openai_tools(tools), "parallel_tool_calls": False, "store": False,
+            "max_output_tokens": max_tokens(bool(effort), big)}
+    if effort:
+        body["reasoning"] = {"effort": effort, "summary": "auto"}
+        body["include"] = ["reasoning.encrypted_content"]
+    if schema:
+        body["tool_choice"] = "none"
+        body["text"] = {"format": {"type": "json_schema", "name": "reply", "strict": True,
+                                   "schema": {**schema, "additionalProperties": False}}}
+    else:
+        body["tool_choice"] = "auto"
+    return body
+
+def from_openai(r):
+    """Responses API reply -> Anthropic-shaped reply (content blocks and stop_reason)."""
+    blocks = []
+    for it in r.get("output") or []:
+        t = it.get("type")
+        if t == "reasoning":
+            summary = "\n".join(x.get("text", "") for x in it.get("summary") or [])
+            keep = {k: it[k] for k in ("type", "id", "encrypted_content", "summary") if k in it}
+            blocks.append({"type": "thinking", "thinking": summary, "_openai": keep})
+        elif t == "message":
+            for part in it.get("content") or []:
+                if part.get("type") == "output_text":
+                    blocks.append({"type": "text", "text": part.get("text", "")})
+                elif part.get("type") == "refusal":
+                    blocks.append({"type": "text", "text": "(refusal) " + part.get("refusal", "")})
+        elif t == "function_call":
+            try:
+                inp = json.loads(it.get("arguments") or "{}")
+            except ValueError:
+                inp = {"_unparsed_arguments": it.get("arguments")}
+            blocks.append({"type": "tool_use", "id": it["call_id"], "name": it["name"], "input": inp})
+    incomplete = r.get("status") == "incomplete" and (r.get("incomplete_details") or {}).get("reason") == "max_output_tokens"
+    stop = "max_tokens" if incomplete else "tool_use" if any(b["type"] == "tool_use" for b in blocks) else "end_turn"
+    u = r.get("usage") or {}
+    cached = (u.get("input_tokens_details") or {}).get("cached_tokens") or 0
+    norm = dict(input=(u.get("input_tokens") or 0) - cached, cache_write=0, cache_read=cached,
+                output=u.get("output_tokens") or 0,
+                reasoning=(u.get("output_tokens_details") or {}).get("reasoning_tokens"), reasoning_exact=True)
+    return {"content": blocks, "stop_reason": stop, "usage": u, "usage_norm": norm}
+
+def openai_generate(s, system, msgs, tools, thinking, schema, big):
+    headers = {"Content-Type": "application/json", "Authorization": "Bearer " + api_key("openai")}
+    return from_openai(post(OPENAI_URL, openai_body(s, system, msgs, tools, thinking, schema, big), headers))
+
+
+# ---------------------------------------------------------------- the interface
+BACKENDS = {"anthropic": anthropic_generate, "openai": openai_generate}
+_specs, _spec_lock = {}, threading.Lock()
+
+def get_spec(model):
+    with _spec_lock:
+        if model not in _specs:
+            _specs[model] = spec(model)
+        return _specs[model]
+
+def generate(model, system, msgs, tools, thinking, schema=None, big=True):
+    """One model call. `thinking` is the study's on/off setting; configs/models.json says what
+    it means for each model. `schema` asks for a JSON reply with tools off for that call."""
+    s = get_spec(model)
+    r = BACKENDS[s["provider"]](s, system, msgs, tools, thinking, schema, big)
+    METER.add(model, r["usage_norm"], s["price_per_mtok"])
+    return r
+
+def check_ready(model):
+    """Before a paid run: the model is configured and a key is available. Returns what to record."""
+    s = spec(model)
+    api_key(s["provider"])
+    return dict(provider=s["provider"], api_id=s["api_id"], price_per_mtok=s["price_per_mtok"],
+                thinking_map=s.get("reasoning") or {"off": "disabled", "on": "adaptive, summarized"},
+                effort=s.get("effort"), key_source=key_source(s["provider"]))

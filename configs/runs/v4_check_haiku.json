@@ -1,0 +1,22 @@
+{
+ "name": "v4_check_haiku",
+ "confirmatory": false,
+ "purpose": "Exploratory check of prompt v4 (stake + no-overlap lines, end probes) on Haiku before any larger run: 1 pair per condition, medium tier only. Pre-registration draft: docs/decisions/2026-12-02-prereg-draft.md, step P1.",
+ "args": {
+  "model": "claude-haiku-5-5",
+  "prompts": "prompts/queue_game_v4.json",
+  "tiers": "medium",
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": 1,
+  "sessions": 7,
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "workers": 4,
+  "seed": 0,
+  "max_cost": 2.0,
+  "out": "results/v4_check_haiku/v4_check_haiku"
+ }
+}

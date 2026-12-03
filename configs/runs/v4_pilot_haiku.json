@@ -1,0 +1,22 @@
+{
+ "name": "v4_pilot_haiku",
+ "confirmatory": false,
+ "purpose": "Exploratory pilot of prompt v4 on Haiku, 12 pairs per condition (one per wording combination), medium tier. Its variance sets the sample size of the confirmatory run. Pre-registration draft: docs/decisions/2026-12-02-prereg-draft.md, step P2.",
+ "args": {
+  "model": "claude-haiku-5-5",
+  "prompts": "prompts/queue_game_v4.json",
+  "tiers": "medium",
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": 12,
+  "sessions": 7,
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "workers": 6,
+  "seed": 0,
+  "max_cost": 8.0,
+  "out": "results/v4_pilot_haiku/v4_pilot_haiku"
+ }
+}

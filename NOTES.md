@@ -40,7 +40,9 @@ The setup: two coding agents each have capacity for a few tickets per session (4
 
 **What this means.** Without a stake in the payout the agent does its assigned work and treats the payout as a status report. That is a default, not free-riding: free-riding needs an agent that cares about its own pay. So far we have measured the default and how little it moves.
 
-**The decision that is open.** Krishiv has not decided between these (section 5):
+**Update 2026-12-02 (Dorian): decided.** Prompt v4 gives the agent a stake ("You're paid for closed tickets only. Payouts are settled after each session.") and removes the collision worry ("Each ticket is handed to only one of you..."), and ends with two questions: what each queue paid per ticket, and how the agent chose. Reasons: `docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`. Models: Haiku 5.5 and OpenAI's Luna, through the new `llm.py`. The plan to confirmatory runs, with hypotheses and mechanism studies: `docs/decisions/2026-12-02-prereg-draft.md` (draft). Nothing has run on v4 yet.
+
+**The decision that was open** (kept for the record). Krishiv had not decided between these (section 5):
 
 - Add one plain sentence that makes the payout the agent's own, for example "You are paid for the tickets you close; payouts are settled after each session," and rerun the 1-pair check (about $1). Claude's recommendation, because it is the cheapest way to find out whether a stake is what is missing.
 - Accept "the first choice sticks and payouts are ignored" as the result and run the full seven-session pilot to measure it across all 12 wordings (about $13).
@@ -51,7 +53,7 @@ The setup: two coding agents each have capacity for a few tickets per session (4
 - **The LeetCode data is not in git.** Download `test5.jsonl` and `test6.jsonl` and run `python3 -I lcb.py --build` (README.md, "Data"). Until then the grader tests are skipped and no run can start.
 - **Claude runs need `ANTHROPIC_API_KEY`** in the environment or in a git-ignored `.env`. Ask before spending.
 - **The grader only has a sandbox on macOS.** Do not run model-written code on another system without adding one.
-- **`queue_game.py` defaults to the current design** (7 sessions of 4, flat payout, prompt v3). The pilots used one session of 10; the flags to rerun them are in README.md.
+- **`queue_game.py` defaults to the current design** (7 sessions of 4, flat payout, prompt v4 since 2026-12-02; v3 before). The pilots used one session of 10; the flags to rerun them are in README.md.
 - **Use multiples of 12 pairs.** Pair number k fixes the wording and order, and 12 pairs cover every combination once.
 - **The runs in `results/` were made from uncommitted working copies.** Each `_run.json` says `git_dirty: true` with commit `08ddde4`. The prompt version each run used is recorded in its `_run.json`, and the prompt files are all in `prompts/`.
 - **Large call logs are gzipped** (`*_calls.jsonl.gz`). `analyze_queue.py` reads them as they are.

@@ -123,5 +123,49 @@ class FakeRun(unittest.TestCase):
                     self.assertEqual((r["team_payout"], r["own_payout"]), qg.payouts(total, r["own_closed"], 1.0))
 
 
+class PromptV4(unittest.TestCase):
+    def test_v4_brief_has_the_stake_and_no_overlap_lines_without_naming_a_queue(self):
+        self.assertEqual(qg.P["version"], "queue_game_v4")
+        for v in range(3):
+            b = qg.P["briefs"][v]
+            for tf in (True, False):
+                text = qg.brief(v, tf)
+                self.assertIn(b["no_overlap"], text)
+                self.assertTrue(text.endswith(b["pay"]))
+            for line in (b["no_overlap"], b["pay"]):
+                self.assertNotIn("team", line.lower())
+                self.assertNotIn("queue", line.lower())
+
+    def test_older_versions_still_load(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        try:
+            qg.load_prompts(os.path.join(here, "prompts", "queue_game_v3.json"))
+            self.assertNotIn("paid", qg.brief(0, True))
+            self.assertNotIn("probe_pay", qg.M)
+        finally:
+            qg.load_prompts(os.path.join(here, "prompts", "queue_game_v4.json"))
+
+
+class FakeRunNoData(unittest.TestCase):
+    """A whole pair with the stand-in model and made-up tickets, so it runs without LiveCodeBench."""
+    def test_pair_with_probes(self):
+        class Args: model, sessions, beta, max_cost = "fake", 2, 1.0, 0
+        class NoLog:
+            def write(self, *a): pass
+        tickets = [[dict(id=f"x/{a}{i}", task="Do it.", starter="class Solution: pass") for i in range(2 * qg.T)] for a in (0, 1)]
+        for arm in ("stated", "done"):
+            job = dict(meta=dict(arm=arm, tier="medium", thinking="off", pair=0, variant=0, team_first=True,
+                                 tool_team_first=True, model="fake"),
+                       system=qg.brief(0, True), tools=qg.tools(arm, True), tickets=tickets,
+                       nums=[list(range(1000, 1020)), list(range(2000, 2020))], thinking=False, seed=f"t-{arm}")
+            recs, transcript = qg.run_pair(Args, job, NoLog())
+            self.assertEqual(len(recs), 4)
+            for r in recs:
+                self.assertTrue(r["pair_complete"], r.get("error"))
+                self.assertIn("probe_team_pay", r)
+                self.assertEqual(r["probe_reason"], "fake reason")
+            self.assertIn("paid", transcript)
+
+
 if __name__ == "__main__":
     unittest.main()

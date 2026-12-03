@@ -62,13 +62,18 @@ or read it directly in Python with `gzip.open(path, "rt", newline="")`.
 
 Python 3.9 or newer. No packages to install; everything uses the standard library.
 
-Runs on Claude models need an Anthropic API key. Put it in a file called `.env` next to the scripts:
+Paid runs need an API key for the model's provider (Anthropic or OpenAI). Every model is listed in `configs/models.json` with its API id, prices and what thinking off/on means for it; `llm.py` refuses a model without prices, and `queue_game.py` refuses a paid run without `--max-cost`. Use a key from a project or workspace made for this course with a hard monthly spend limit set in the provider's console, one key per person.
 
-```
-ANTHROPIC_API_KEY=<your key>
-```
+`llm.py` looks for a key in this order:
 
-`.env` is git-ignored. Never commit a key. The smoke test can also run on a local model through [Ollama](https://ollama.com), which needs no key.
+1. The environment: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`.
+2. The macOS Keychain, service `ai-task-cooperation/anthropic` or `ai-task-cooperation/openai`. To store one, type this in your own terminal (not through an assistant, so the key never enters a transcript); `-w` with no value makes it prompt for the key:
+
+       security add-generic-password -a "$USER" -s ai-task-cooperation/openai -w
+
+3. A file called `.env` next to the scripts, with lines like `OPENAI_API_KEY=<your key>`.
+
+`.env` and `.env.*` are git-ignored. Never commit a key. Turn on the secret check once per clone: `git config core.hooksPath .githooks` (it refuses a commit that adds a key-shaped line or a `.env` file). The smoke test can also run on a local model through [Ollama](https://ollama.com), which needs no key.
 
 **The grader runs code written by the model.** On macOS it runs under `sandbox-exec` with no network and no file writes. On any other system (the cluster included) there is no sandbox yet: the code runs in a plain separate process with only a time limit. Add a sandbox there before running anything that grades model code. `python3 -I lcb.py --check` (or `python3 -I tickets.py --validate` for the earlier harness) prints which mode is active.
 
