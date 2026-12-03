@@ -1,0 +1,107 @@
+"""Offline checks of transport fidelity, free-only routing, and audit failures."""
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import openrouter_v7 as b
+from run_qwen_v7 import audit
+
+
+class OpenRouterV7(unittest.TestCase):
+    def body(self, **changes):
+        args = dict(s={'api_id': b.MODEL}, system='system',
+                    msgs=[{'role': 'user', 'content': [{'type': 'text', 'text': 'hello'}]}],
+                    tools=[{'name': 'take_ticket', 'input_schema': {'type': 'object'}}],
+                    thinking=True, schema=None, big=True)
+        args.update(changes)
+        return b.request_body(**args)
+
+    def response(self):
+        return {'model': b.MODEL.removesuffix(':free'), 'provider': 'example',
+                'usage': {'cost': 0, 'prompt_tokens': 100, 'completion_tokens': 50,
+                          'prompt_tokens_details': {'cached_tokens': 20},
+                          'completion_tokens_details': {'reasoning_tokens': 30}},
+                'choices': [{'finish_reason': 'tool_calls', 'message': {
+                    'role': 'assistant', 'content': None, 'reasoning': 'reasoning',
+                    'reasoning_details': [{'type': 'reasoning.text', 'text': 'reasoning'}],
+                    'tool_calls': [{'id': 'id1', 'type': 'function', 'function': {
+                        'name': 'take_ticket', 'arguments': '{"ticket_id":"T-1234"}'}}]}}]}
+
+    def test_reject_paid_model_and_thinking_off(self):
+        with self.assertRaises(ValueError):
+            self.body(s={'api_id': b.MODEL.removesuffix(':free')})
+        with self.assertRaises(ValueError):
+            self.body(thinking=False)
+        body = self.body()
+        self.assertEqual(body['provider']['max_price'], {'prompt': 0, 'completion': 0})
+        self.assertFalse(body['provider']['allow_fallbacks'])
+        self.assertEqual(body['max_tokens'], 16000)
+        self.assertEqual(self.body(big=False)['max_tokens'], 4000)
+
+    def test_probe_keeps_native_json_schema_without_forced_tool(self):
+        schema = {'type': 'object', 'properties': {'n': {'type': 'integer'}}, 'required': ['n']}
+        body = self.body(schema=schema)
+        self.assertNotIn('tools', body)
+        self.assertTrue(body['response_format']['json_schema']['strict'])
+        self.assertNotIn('additionalProperties', schema)
+
+    def test_native_reasoning_and_tool_history_round_trip(self):
+        data = self.response()
+        result = b.convert(data)
+        messages = [{'role': 'assistant', 'content': result['content']},
+                    {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': 'id1',
+                                                  'content': 'ticket text'},
+                                                 {'type': 'text', 'text': 'next'}]}]
+        actual = b.messages_for('sys', messages)
+        self.assertEqual(actual[1], data['choices'][0]['message'])
+        self.assertEqual(actual[2]['tool_call_id'], 'id1')
+        self.assertEqual(actual[3]['content'], 'next')
+        self.assertEqual(result['usage_norm']['input'], 80)
+        self.assertEqual(result['usage_norm']['output'], 50)  # includes reasoning, not 80
+        self.assertEqual(result['usage_norm']['reasoning'], 30)
+
+    def test_truncation_retains_native_history_after_tool_removed(self):
+        data = self.response()
+        data['choices'][0]['finish_reason'] = 'length'
+        data['choices'][0]['message'].pop('reasoning')
+        data['choices'][0]['message'].pop('reasoning_details')
+        result = b.convert(data)
+        self.assertEqual(result['stop_reason'], 'max_tokens')
+        retained = [x for x in result['content'] if x['type'] != 'tool_use']
+        self.assertEqual(b.messages_for('sys', [{'role': 'assistant', 'content': retained}])[1],
+                         data['choices'][0]['message'])
+
+    def test_cost_and_model_fail_closed(self):
+        for cost in [None, 0.001]:
+            data = self.response()
+            data['usage']['cost'] = cost
+            with self.assertRaises(RuntimeError):
+                b.convert(data)
+        data = self.response()
+        data['model'] = 'unapproved-model'
+        with self.assertRaises(RuntimeError):
+            b.convert(data)
+
+    def test_malformed_arguments_preserved(self):
+        data = self.response()
+        data['choices'][0]['message']['tool_calls'][0]['function']['arguments'] = '{broken'
+        result = b.convert(data)
+        self.assertEqual(result['content'][-1]['input'], {'_unparsed_arguments': '{broken'})
+
+    def test_audit_fails_empty_duplicate_truncated_or_missing_probe(self):
+        self.assertFalse(audit([], [], 2)['passed'])
+        row = {'agent': 0, 'session': 1, 'pair_complete': True,
+               'slots': [{'outcome': 'closed'}] * 4, 'belief_other_team': 0,
+               'probe_team_pay': 0.75, 'probe_own_pay': 1, 'probe_reason': 'text'}
+        rows = [row, dict(row, agent=1)]
+        calls = [{'conversation': 1, 'thinking_text': 'reasoning', 'stop_reason': 'end_turn'}]
+        self.assertTrue(audit(rows, calls, 1)['passed'])
+        self.assertFalse(audit(rows + [row], calls, 1)['passed'])
+        self.assertFalse(audit(rows, [dict(calls[0], stop_reason='max_tokens')], 1)['passed'])
+        self.assertFalse(audit([dict(row, probe_reason=None), rows[1]], calls, 1)['passed'])
+
+
+if __name__ == '__main__':
+    unittest.main()

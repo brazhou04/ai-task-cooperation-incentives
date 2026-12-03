@@ -1,0 +1,107 @@
+# Qwen3.8 27B v7 replication
+
+## Scope
+
+Requested 2026-12-03: implement Dorian's v7 study on Qwen3.8 27B, thinking **on only**,
+and execute a small smoke on `qwen/qwen3.8-27b:free`. The full study is configured,
+but has not been authorized to launch in this task. The cancelled Ultra/v3 run is
+unrelated and is not resumed. Work is on `codex/qwen38-v7-replication` in the user's fork.
+
+Baseline: Dorian's published commit `9f6ae2baab835370104a4fa10f5273d682de7883`.
+Luna's metadata records run commit `18b6fb59a4eb679e5bc9c917439886c45dc6796a`
+and a dirty checkout. Prompts and experimental logic remain unchanged; the only
+change to queue_game.py is an explicit UTF-8 prompt read for Windows consistency.
+
+The four configs in `configs/runs/v7_*_qwen38.json` retain medium difficulty,
+Stated/Done, pairs 0–5, master seed 0, seven sessions, capacity four, $0.75 flat
+team payment per closed ticket to each agent, and $1 own payment. All sessions
+share each agent's continuing conversation. The end beliefs and payout/reason
+probes retain their original timing (including the original final-feedback behavior).
+Full information receives rule/table up front and dollar-only feedback; formula
+receives the rule after the first session; none and earned match the original.
+
+Full size: 48 pair-runs, 672 agent-session rows, 2,688 ticket slots.
+Smoke: all eight information/arm cells, one pair, **two sessions**, 32 rows and
+128 slots. It uses the first two sessions of the original seven-session ticket
+draw, not a separately drawn shorter sequence. Smoke outcomes are never pooled
+with the full study. No solution-success threshold gates progression.
+
+## Implementation and differences
+
+- Calls go through `llm.py` to `openrouter_v7.py`. The backend only accepts the exact
+  free model and thinking on. It sends native JSON schema for probes, auto tool
+  choice for work, reasoning enabled, and 16,000/4,000 output limits for work/probes.
+  No API seed or sampling override is invented; provider defaults are recorded.
+- Native assistant content, tool calls, and reasoning details are carried into
+  later requests. Every complete request/response is persisted before parsing;
+  credentials are never included. Reported nonzero or missing cost stops execution.
+  OpenRouter can report the canonical model without `:free`; both spellings are
+  accepted only with zero reported cost and the exact free request identifier.
+- Preflight requires a zero-priced endpoint advertising reasoning, tools, native
+  structured responses, tool choice, parallel-tool control, and output limits.
+  A deterministic endpoint is pinned with `only`; paid pricing and fallbacks are
+  prohibited. Empty availability is an external blocker, not a passing smoke.
+- Transport has a persistent request cap and 15 requests/minute pacing. HTTP or
+  connection failures stop the smoke without automatic retries. This deliberately
+  differs from Luna's pair retry policy to preserve failures for inspection.
+- No endpoint is substituted if the free endpoint is unavailable. No prompt/tool
+  emulation is used if required parameters are unsupported.
+- The original 54-medium-ticket pool is required. Before any model calls, every
+  thinking-on Luna session's ordered problem IDs is compared to reconstructed jobs.
+  Pool content and source/config hashes are saved. The original small-pool overlap
+  behavior and model-dependent display-order randomization are retained.
+- Generated code runs only in Docker, no host mounts/network, read-only root,
+  unprivileged user, capped resources. Original grader logic and per-test/total
+  time limits are reused. Linux/Python image and resource limits are a platform
+  difference from Luna's macOS sandbox, recorded in the manifest and grade cache.
+- Existing checkpoints require identical source/config/data identity. Completed
+  passing pairs are skipped. A failed pair is retained and prevents unattended
+  resumption. Interrupted calls can replay saved responses without spending again.
+- Audit checks row coverage/duplicates, complete pairs, filled slots, continuing
+  conversations, truncation, beliefs, and probes. Missing reasoning evidence per
+  call is reported; a pair with no reasoning evidence fails. Parser/tool nudges and
+  coding failures are counted. A passed audit does not imply high coding accuracy.
+
+## Commands
+
+Python 3.12, standard library only. On Windows add `-X utf8`.
+
+```
+python -I -m unittest discover -s tests -v
+python -I run_qwen_v7.py --smoke --offline --out results/qwen_v7_offline
+```
+
+The fake-model check does not execute submitted code or contact an API. Real runs
+require the two LiveCodeBench files described in README.md, a built cache, Docker
+with `python:3.12-slim`, and `OPENROUTER_API_KEY` in the environment or ignored `.env`.
+
+```
+python -I run_qwen_v7.py --smoke --out results/qwen_v7_smoke --request-limit 400
+```
+
+The GitHub Actions workflow `qwen-v7-smoke.yml` runs only this smoke. It checks
+availability before downloading the large dataset and always uploads diagnostics.
+It uses the existing secret in `brazhou04/ai-task-cooperation-incentives`.
+
+For a future authorized full run, omit `--smoke`, use a fresh directory, and set
+an appropriate explicit request cap. The default cap of 400 is intended for smoke,
+not the full study; free endpoint daily quotas may prevent a full run in one day.
+
+## Artifacts and interpretation
+
+`manifest.json`: code/config/pool identity, scope, counts, settings.
+`api/endpoints.json`, `selected-provider.json`, `availability.json`: availability.
+`api/attempts.jsonl`, `api/cache/*.json`, `api/error-*.json`: durable raw transport.
+`pair-*.json`: sessions, call records, and audit for each matched pair-run.
+`audit.json`: aggregate progress and validation, never a success claim for partial work.
+`grades/*.json`, `grader.json`: isolated grading provenance.
+
+Results remain exploratory. Analyze at the pair level and compare only against
+Luna thinking-on cells. The 672 session rows are not independent replicates.
+
+## Initial validation
+
+Offline suite: 60 tests, 51 passed, nine dataset-dependent tests skipped because
+the LiveCodeBench data is not present locally. Eight-cell fake-model smoke passed.
+The public endpoint API returned `endpoints: []` on 2026-12-03; the real-model
+smoke must pass availability before it can generate any experimental observations.

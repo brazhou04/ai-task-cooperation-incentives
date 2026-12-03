@@ -4,6 +4,12 @@
 
 This file is the source of truth for the design and the results. Update it when a decision changes. Last updated 2026-11-27.
 
+## Qwen replication work (2026-12-03)
+
+Thinking-on-only v7 replication implementation and free-endpoint smoke are tracked
+in [docs/qwen-v7-replication.md](docs/qwen-v7-replication.md). This is separate from
+the original completed Luna/Haiku data. The full Qwen experiment is not launched.
+
 ## 1. Start here
 
 ### The question

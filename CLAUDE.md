@@ -149,3 +149,12 @@ Everything here, and every "current proposal" above, is provisional. Before lock
 - Keep the design swappable in code: tasks, effort measure, budget enforcement, resolution rule, payoff function, and prompts live behind small interfaces or config, so changing the design is a config or one-module change, not a rewrite. Avoid building elaborate machinery around a choice that is still open.
 - Prefer small, tested modules with a seed argument; deterministic code (scoring, token accounting, resolution rule) gets unit tests, since errors there silently corrupt every result.
 - Stack and commands are not yet chosen. When the team picks them (language, env manager, test runner, inference backend), add a `Commands` section here with the exact setup, smoke-run, test, and submit commands.
+
+## Scoped Qwen v7 replication (2026-12-03)
+
+The user requested a thinking-on-only replication of the complete v7 Luna design
+on Qwen3.8 27B, with a smoke on qwen/qwen3.8-27b:free. This supersedes the historical
+closed-model-only restriction for this branch. No paid fallback, full-study launch,
+or resumption of the cancelled Ultra/v3 run is authorized. Use run_qwen_v7.py;
+models still go through llm.py. Generated code must run in the isolated Docker
+grader. Details and explicit platform deviations: docs/qwen-v7-replication.md.

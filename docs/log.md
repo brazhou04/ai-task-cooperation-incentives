@@ -2,6 +2,15 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-03 — Qwen v7 replication implementation
+
+User requested Qwen3.8 27B, thinking on only, and a free-endpoint smoke. Separate
+branch codex/qwen38-v7-replication takes ownership of this implementation. Added
+free-only native OpenRouter backend, four replication configs, two-session smoke,
+Docker grading, identity/checkpoint audits, tests, and a smoke-only workflow.
+The full 48-pair-run experiment is not launched. Public endpoint discovery currently
+returns no endpoints. See qwen-v7-replication.md for scope, differences and diagnostics.
+
 ## 2026-12-03 (presentation), Dorian (with Claude)
 
 - **Decided:** the presentation runs use v6 wording in one conversation, across four information conditions (none, money earned, money earned + rule written out, full: rule and payout table up front). 2 arms x 4 conditions x 2 models x 2 thinking modes = 32 cells. `docs/decisions/2026-12-03-v7-information-conditions.md`.
