@@ -1,0 +1,22 @@
+{
+ "name": "qwen_local_small",
+ "confirmatory": false,
+ "purpose": "Small exploratory run on a local open-weight model, for reading full chains of thought (pre-registration draft, M5): pairs 0 and 1 of the v4 design, both arms, thinking on and off, 7 sessions, medium tier. Not for result tables (CLAUDE.md). Expect several hours on a 16 GB M1 Pro.",
+ "args": {
+  "model": "qwen3.5-4b-local",
+  "prompts": "prompts/queue_game_v4.json",
+  "tiers": "medium",
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "seed": 0,
+  "max_cost": 0,
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": 2,
+  "sessions": 7,
+  "workers": 1,
+  "out": "results/qwen_local_small/qwen_local_small"
+ }
+}

@@ -2,6 +2,12 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-02 (evening), Dorian (with Claude)
+
+- **What ran:** the 12-pair v4 pilot on Haiku and GPT-6 Luna (`configs/runs/v4_pilot_*.json`, P2 in the pre-registration draft), started from commit 3029082. Results and reading to follow in NOTES.md section 4.
+- **What changed (no API spend):** `prereg_analysis.py`, the pre-registered analysis (H1 to H4, Holm, session 1, wording, failures, M1, sample size), with tests. `m4_edits.py`, the edited-histories study (M4): replays a logged run exactly through the harness, edits one thing, and samples the next choice; tested on the stand-in model. `queue_game.py`: a reply hook, `build_job` and `session_lead` shared with M4, and the stand-in model draws from its own generator. `llm.py`: an Ollama backend for local open-weight models (full reasoning text), with a Qwen3.5 4B entry and smoke and small run configs. Tests: 34, all passing.
+- **Next:** read the pilot with `prereg_analysis.py`; run M4 on it (a go-ahead needed: it calls the APIs); install Ollama for the Qwen run.
+
 ## 2026-12-02 (later), Dorian (with Claude)
 
 - **What changed:** the repo is a uv project (Python 3.12, no dependencies). GPT-6 Luna (`gpt-6-luna`) chosen as the OpenAI counterpart to Haiku (same list price). TLS now verifies against the macOS system bundle when Python has none (python.org 3.12 failed every call). OpenAI cache writes are counted conservatively. LiveCodeBench files downloaded (test5 sha256 matches the 11-27 entry).

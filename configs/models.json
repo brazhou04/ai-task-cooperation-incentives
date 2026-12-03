@@ -27,6 +27,19 @@
     "output": 0.5
    },
    "price_source": "developers.openai.com/api/docs/models/gpt-6-luna, read 2026-12-02: Standard tier $0.10 input, $0.01 cached input, $0.50 output, cache write $0.125 (30m). Prompts over 272K input tokens cost 2x input/cache and 1.5x output (not modelled here). No dated snapshot is offered; 'gpt-6-luna' is the only id, so record the run date. Efforts: none/low/medium(default)/high/xhigh/max; 'on' = medium matches Haiku's effort setting."
+  },
+  "qwen3.5-4b-local": {
+   "provider": "ollama",
+   "api_id": "qwen3.5:4b",
+   "num_ctx": 65536,
+   "think_toggle": true,
+   "price_per_mtok": {
+    "input": 0.0,
+    "cache_write": 0.0,
+    "cache_read": 0.0,
+    "output": 0.0
+   },
+   "price_source": "local, no cost. The Ollama digest is recorded in each run's _run.json (model_spec.local_model) as the checkpoint pin. num_ctx 65536: the v4 checks reached about 60k tokens on Haiku; on a 16 GB M1 Pro, Qwen3.5's mostly linear attention keeps the cache small enough. CLAUDE.md: local results are for plumbing and reading reasoning, never for result tables."
   }
  }
 }

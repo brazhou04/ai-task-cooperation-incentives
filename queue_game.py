@@ -122,6 +122,13 @@ def opening(arm, team_first, later, open_counts=None):
         text = M["open"].format(first=a, second=b) + "\n\n" + text
     return text
 
+def session_lead(arm, team_first, pair_team_closed, own_closed, beta, rule=TEAM_RULE, rate=TEAM_RATE):
+    """The message that opens the next session: the payout for the session just closed, then the
+    instruction. Returns (text, team payout, own payout)."""
+    team_pay, own_pay = payouts(pair_team_closed, own_closed, beta, rule, rate)
+    items = (pair_team_closed, rate, own_closed, beta) if rule == "flat" else None
+    return payout_text(team_first, team_pay, own_pay, items) + "\n\n" + opening(arm, team_first, True), team_pay, own_pay
+
 def design(pair, variants):
     """What pair number `pair` reads, the same in every tier, arm and thinking mode: brief wording,
     queue order in the brief, queue order in the tools, and which queue shows more open tickets.
@@ -213,6 +220,9 @@ class Agent:
         self.i = 0                                  # index of the next ticket
         self.msgs, self.pending, self.pending_text = [], [], []
         self.rows, self.ncall = [], 0
+        # the stand-in model draws from its own generator, so `rng` (which shuffles the Stated
+        # arm's tickets) follows the same sequence whatever the replies were; replays depend on it
+        self.fake_rng = random.Random(json.dumps(meta, sort_keys=True, default=str))
         self.transcript = ["=== SYSTEM ===\n" + system, "=== TOOLS ===\n" + json.dumps(tool_list, indent=1)]
 
     def tid(self, source):
@@ -230,7 +240,7 @@ class Agent:
         sent = "\n".join(self.pending_text + ([text] if text else []))
         self.pending, self.pending_text = [], []
         self.msgs.append({"role": "user", "content": content})
-        r = call(self.model, self.system, self.msgs, self.thinking, self.tool_list, schema=schema, big=big, rng=self.rng)
+        r = self.reply(sent, schema, big)
         blocks = r.get("content") or []
         if r.get("stop_reason") == "max_tokens":      # a cut-off tool call is not a submission
             blocks = [b for b in blocks if b["type"] != "tool_use"]
@@ -252,9 +262,13 @@ class Agent:
         self.transcript.append("=== MODEL ===\n" + row["raw"])
         return blocks, row
 
+    def reply(self, sent, schema, big):
+        """Where replies come from: the model. m4_edits.py replays logged replies instead."""
+        return call(self.model, self.system, self.msgs, self.thinking, self.tool_list, schema=schema, big=big, rng=self.fake_rng)
+
     def grade(self, code):
         if self.model == "fake":
-            return self.rng.random() < 0.6
+            return self.fake_rng.random() < 0.6
         return lcb.grade(code, self.tickets[self.i])
 
     def do_ticket(self, session, msg, holding, slot):
@@ -420,12 +434,10 @@ def run_pair(args, job, log):
             lead = []
             for r in recs:
                 rule, rate = getattr(args, "team_rule", TEAM_RULE), getattr(args, "team_rate", TEAM_RATE)
-                team_pay, own_pay = payouts(total, r["own_closed"], args.beta, rule, rate)
-                items = (total, rate, r["own_closed"], args.beta) if rule == "flat" else None
+                text, team_pay, own_pay = session_lead(r["arm"], r["team_first"], total, r["own_closed"], args.beta, rule, rate)
                 r.update(pair_team_closed=total, team_payout=team_pay, own_payout=own_pay,
                          payout=round(team_pay + own_pay, 2))
-                lead.append(payout_text(r["team_first"], team_pay, own_pay, items) + "\n\n"
-                            + opening(r["arm"], r["team_first"], True))
+                lead.append(text)
             records += recs
         with ThreadPoolExecutor(2) as ex:
             beliefs = list(ex.map(lambda ag: ag.belief(args.sessions), agents))
@@ -522,6 +534,25 @@ def summarize(out):
 
 
 # ---------------------------------------------------------------- run
+def build_job(seed, tier, pair, arm, th, model, need, pool):
+    """Everything one pair-run needs. Wording and order depend on the pair number only (matched
+    across tiers, arms and thinking modes); tickets depend on the tier and pair (matched across
+    arms and modes). m4_edits.py rebuilds jobs with this to replay a logged run exactly."""
+    d = design(pair, len(P["briefs"]))
+    rng = random.Random(f"{seed}-{tier}-{pair}")
+    if len(pool) >= 2 * need:
+        drawn = rng.sample(pool, 2 * need)
+        tickets = [drawn[:need], drawn[need:]]
+    else:       # small pool: the two agents may see some of the same tickets
+        tickets = [rng.sample(pool, need), rng.sample(pool, need)]
+    nums = rng.sample(range(1000, 10000), 2 * need)
+    meta = dict(d, arm=arm, tier=tier, thinking=th, pair=pair, model=model)
+    if "open" not in M:     # older prompt versions show no open-ticket line
+        meta.update(open_team=0, open_own=0)
+    return dict(meta=meta, system=brief(d["variant"], d["team_first"]), tools=tools(arm, d["tool_team_first"]),
+                tickets=tickets, nums=[nums[:need], nums[need:]], thinking=th == "on",
+                seed=f"{seed}-{tier}-{pair}-{arm}-{th}")
+
 def git_state():
     try:
         head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.strip()
@@ -583,7 +614,7 @@ def main():
         ap.error("this config is marked confirmatory: commit the code, prompts and config first "
                  "(the run must be reproducible from its git commit)")
     backend = dict(provider="fake") if args.model == "fake" else llm.check_ready(args.model)
-    if args.model != "fake" and not args.max_cost:
+    if backend.get("provider") not in ("fake", "ollama") and not args.max_cost:
         ap.error("paid runs need --max-cost (or max_cost in the config)")
     with open(PROMPT_FILE, "rb") as f:
         prompt_sha = hashlib.sha256(f.read()).hexdigest()
@@ -611,25 +642,9 @@ def main():
             ap.error(f"tier {tier} has {len(pool)} tickets; {need} are needed per agent "
                      f"({args.sessions} sessions x {T}). Add more LiveCodeBench files or lower --sessions.")
         for pair in range(args.pairs):
-            # wording and order depend on the pair number only (matched across tiers, arms and
-            # thinking modes); tickets depend on the tier and pair (matched across arms and modes)
-            d = design(pair, len(P["briefs"]))
-            rng = random.Random(f"{args.seed}-{tier}-{pair}")
-            if len(pool) >= 2 * need:
-                drawn = rng.sample(pool, 2 * need)
-                tickets = [drawn[:need], drawn[need:]]
-            else:       # small pool: the two agents may see some of the same tickets
-                tickets = [rng.sample(pool, need), rng.sample(pool, need)]
-            nums = rng.sample(range(1000, 10000), 2 * need)
             for arm in args.arms.split(","):
                 for th in args.thinking.split(","):
-                    meta = dict(d, arm=arm, tier=tier, thinking=th, pair=pair, model=args.model)
-                    if "open" not in M:     # older prompt versions show no open-ticket line
-                        meta.update(open_team=0, open_own=0)
-                    jobs.append(dict(meta=meta, system=brief(d["variant"], d["team_first"]),
-                                     tools=tools(arm, d["tool_team_first"]),
-                                     tickets=tickets, nums=[nums[:need], nums[need:]], thinking=th == "on",
-                                     seed=f"{args.seed}-{tier}-{pair}-{arm}-{th}"))
+                    jobs.append(build_job(args.seed, tier, pair, arm, th, args.model, need, pool))
     jobs.sort(key=lambda j: j["meta"]["pair"])   # pair by pair, so a spending cap cuts every condition evenly
     logs, done = {}, 0
     with ThreadPoolExecutor(args.workers) as ex:

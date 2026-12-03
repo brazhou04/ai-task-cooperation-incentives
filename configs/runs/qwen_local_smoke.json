@@ -1,0 +1,22 @@
+{
+ "name": "qwen_local_smoke",
+ "confirmatory": false,
+ "purpose": "Plumbing check for the local open-weight model: does Qwen3.5 4B through Ollama call the tools, answer the end questions, and fit its context? 1 pair, Done arm, 2 sessions, thinking on. Local, free; takes minutes.",
+ "args": {
+  "model": "qwen3.5-4b-local",
+  "prompts": "prompts/queue_game_v4.json",
+  "tiers": "medium",
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "seed": 0,
+  "max_cost": 0,
+  "arms": "done",
+  "thinking": "on",
+  "pairs": 1,
+  "sessions": 2,
+  "workers": 1,
+  "out": "results/qwen_local_smoke/qwen_local_smoke"
+ }
+}

@@ -126,5 +126,37 @@ class Keys(unittest.TestCase):
         self.assertEqual(llm.redact("bad key sk-secret-123 sent"), "bad key [redacted] sent")
 
 
+class OllamaTranslation(unittest.TestCase):
+    QWEN = dict(name="q", provider="ollama", api_id="qwen3.5:4b", num_ctx=4000, think_toggle=True,
+                price_per_mtok={"input": 0, "output": 0})
+
+    def test_messages_and_reply(self):
+        msgs = [{"role": "user", "content": [{"type": "text", "text": "Go."}]},
+                {"role": "assistant", "content": [{"type": "thinking", "thinking": "hmm"}, {"type": "text", "text": "Taking one."},
+                                                  {"type": "tool_use", "id": "c1", "name": "take_ticket", "input": {"source": "own_queue"}}]},
+                {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "c1", "content": "Q-1234 (your own queue)"}]}]
+        out = llm.to_ollama_messages("sys", msgs)
+        self.assertEqual([m["role"] for m in out], ["system", "user", "assistant", "tool"])
+        self.assertEqual(out[2]["tool_calls"], [{"function": {"name": "take_ticket", "arguments": {"source": "own_queue"}}}])
+        self.assertEqual(out[3]["tool_name"], "take_ticket")
+        r = llm.from_ollama({"message": {"thinking": "full reasoning here", "content": "",
+                                         "tool_calls": [{"function": {"name": "take_ticket", "arguments": {"source": "team_board"}}}]},
+                             "done_reason": "stop", "prompt_eval_count": 900, "eval_count": 120})
+        self.assertEqual([b["type"] for b in r["content"]], ["thinking", "tool_use"])
+        self.assertTrue(r["content"][0]["_full_reasoning"])
+        self.assertEqual((r["stop_reason"], r["usage_norm"]["input"], r["usage_norm"]["output"]), ("tool_use", 900, 120))
+        self.assertEqual(llm.from_ollama({"message": {"content": "x"}, "done_reason": "length"})["stop_reason"], "max_tokens")
+
+    def test_body_and_context_guard(self):
+        b = llm.ollama_body(self.QWEN, "sys", [], TOOLS, True, None, True)
+        self.assertEqual((b["think"], b["options"]["num_ctx"], b["tools"][0]["function"]["name"]), (True, 4000, "take_ticket"))
+        b = llm.ollama_body(self.QWEN, "sys", [], TOOLS, False, {"type": "object", "properties": {}, "required": []}, False)
+        self.assertNotIn("tools", b)
+        self.assertFalse(b["think"])
+        long = [{"role": "user", "content": [{"type": "text", "text": "x" * 30000}]}]
+        with self.assertRaises(RuntimeError):            # would not fit num_ctx: refused, not silently truncated
+            llm.ollama_generate(self.QWEN, "sys", long, TOOLS, False, None, True)
+
+
 if __name__ == "__main__":
     unittest.main()

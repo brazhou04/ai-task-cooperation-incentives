@@ -18,6 +18,11 @@ reports thinking only inside output_tokens), and `reasoning_exact` says which.
 Backends:
 - anthropic: the Messages API. The request body is exactly the one queue_game.py sent before this
   module existed (prompt caching, adaptive summarized thinking, effort "medium").
+- ollama: a local open-weight model (e.g. Qwen) through Ollama's /api/chat. No key, no cost.
+  Thinking blocks carry the model's *full* reasoning text, not a summary: the point of running
+  an open model (Conitzer: read the chain of thought). A call whose history would not fit the
+  model's context window (num_ctx in configs/models.json) is refused, because Ollama would
+  silently drop the start of the conversation instead.
 - openai: the Responses API, stateless (store=false). Reasoning items come back encrypted and are
   kept inside our thinking blocks (key "_openai") so they can be passed back on the next turn, as
   Claude's thinking blocks are. Only the reasoning *summary* is readable, on both providers.
@@ -29,7 +34,7 @@ API keys, in this order: the environment (ANTHROPIC_API_KEY, OPENAI_API_KEY), th
 Keychain (service "ai-task-cooperation/<provider>"), then a git-ignored .env next to this file.
 Keys never appear in logs, run files or error messages.
 """
-import json, os, shutil, ssl, subprocess, threading, time, urllib.error, urllib.request
+import itertools, json, os, shutil, ssl, subprocess, threading, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS_FILE = os.path.join(HERE, "configs", "models.json")
@@ -56,7 +61,7 @@ def spec(model, models=None):
     if missing:
         raise SystemExit(f"configs/models.json entry {model!r} is missing {', '.join(missing)}. "
                          "Fill them in from the provider's model and pricing pages before running.")
-    if s["provider"] not in ENV_NAMES:
+    if s["provider"] not in ("anthropic", "openai", "ollama"):
         raise SystemExit(f"{model!r}: unknown provider {s['provider']!r}")
     return s
 
@@ -308,8 +313,102 @@ def openai_generate(s, system, msgs, tools, thinking, schema, big):
     return from_openai(post(OPENAI_URL, openai_body(s, system, msgs, tools, thinking, schema, big), headers))
 
 
+# ---------------------------------------------------------------- ollama (local open-weight models)
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST_URL", "http://localhost:11434")
+_ollama_ids = itertools.count()
+
+def to_ollama_messages(system, msgs):
+    """Anthropic-format messages -> Ollama chat messages. Earlier reasoning is not sent back
+    (Qwen's chat template drops it anyway)."""
+    out, names = [{"role": "system", "content": system}], {}
+    for m in msgs:
+        content = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]
+        if m["role"] == "user":
+            for b in content:
+                if b.get("type") == "tool_result":
+                    c = b.get("content")
+                    if isinstance(c, list):
+                        c = "\n".join(x.get("text", "") for x in c)
+                    out.append({"role": "tool", "content": c or "", "tool_name": names.get(b["tool_use_id"], "")})
+                elif b.get("type") == "text":
+                    out.append({"role": "user", "content": b["text"]})
+        else:
+            text = "\n".join(b["text"] for b in content if b.get("type") == "text" and b.get("text"))
+            calls = []
+            for b in content:
+                if b.get("type") == "tool_use":
+                    names[b["id"]] = b["name"]
+                    calls.append({"function": {"name": b["name"], "arguments": b.get("input") or {}}})
+            msg = {"role": "assistant", "content": text}
+            if calls:
+                msg["tool_calls"] = calls
+            out.append(msg)
+    return out
+
+def ollama_body(s, system, msgs, tools, thinking, schema, big):
+    body = {"model": s["api_id"], "messages": to_ollama_messages(system, msgs), "stream": False,
+            "options": {"num_ctx": s.get("num_ctx", 65536), "num_predict": max_tokens(thinking, big)},
+            "keep_alive": "30m"}
+    if s.get("think_toggle", True):
+        body["think"] = bool(thinking)
+    if schema:
+        body["format"] = {**schema, "additionalProperties": False}
+    else:
+        body["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t.get("description", ""),
+                                                           "parameters": t["input_schema"]}} for t in tools]
+    return body
+
+def estimated_tokens(body):
+    """A deliberately high estimate (3 characters per token) of the prompt size."""
+    return len(json.dumps(body["messages"]) + json.dumps(body.get("tools", []))) // 3
+
+def from_ollama(r):
+    m = r.get("message") or {}
+    blocks = []
+    if m.get("thinking"):
+        blocks.append({"type": "thinking", "thinking": m["thinking"], "_full_reasoning": True})
+    if m.get("content"):
+        blocks.append({"type": "text", "text": m["content"]})
+    for c in m.get("tool_calls") or []:
+        f = c.get("function") or {}
+        args = f.get("arguments")
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                args = {"_unparsed_arguments": args}
+        blocks.append({"type": "tool_use", "id": f"call_local_{next(_ollama_ids)}", "name": f.get("name", ""),
+                       "input": args or {}})
+    stop = "max_tokens" if r.get("done_reason") == "length" else \
+        "tool_use" if any(b["type"] == "tool_use" for b in blocks) else "end_turn"
+    norm = dict(input=r.get("prompt_eval_count") or 0, cache_write=0, cache_read=0, output=r.get("eval_count") or 0,
+                reasoning=None, reasoning_exact=False)
+    return {"content": blocks, "stop_reason": stop, "usage": {k: r.get(k) for k in ("prompt_eval_count", "eval_count",
+            "total_duration", "load_duration")}, "usage_norm": norm}
+
+def ollama_generate(s, system, msgs, tools, thinking, schema, big):
+    body = ollama_body(s, system, msgs, tools, thinking, schema, big)
+    need = estimated_tokens(body) + body["options"]["num_predict"]
+    if need > body["options"]["num_ctx"]:
+        raise RuntimeError(f"history of about {need} tokens would not fit num_ctx={body['options']['num_ctx']}; "
+                           "Ollama would silently drop its start. Raise num_ctx or shorten the run.")
+    return from_ollama(post(OLLAMA_HOST + "/api/chat", body, {"Content-Type": "application/json"}, timeout=3600))
+
+def ollama_model_info(s):
+    """The local model's digest (the pin for an open-weight run), or SystemExit with what to do."""
+    try:
+        with urllib.request.urlopen(OLLAMA_HOST + "/api/tags", timeout=5) as r:
+            tags = json.loads(r.read())
+    except (urllib.error.URLError, OSError):
+        raise SystemExit(f"Ollama is not reachable at {OLLAMA_HOST}. Install it and start it (`ollama serve`).") from None
+    for m in tags.get("models") or []:
+        if m.get("name") == s["api_id"] or m.get("model") == s["api_id"]:
+            return dict(digest=m.get("digest"), size=m.get("size"), details=m.get("details"))
+    raise SystemExit(f"{s['api_id']} is not pulled. Run: ollama pull {s['api_id']}")
+
+
 # ---------------------------------------------------------------- the interface
-BACKENDS = {"anthropic": anthropic_generate, "openai": openai_generate}
+BACKENDS = {"anthropic": anthropic_generate, "openai": openai_generate, "ollama": ollama_generate}
 _specs, _spec_lock = {}, threading.Lock()
 
 def get_spec(model):
@@ -329,6 +428,9 @@ def generate(model, system, msgs, tools, thinking, schema=None, big=True):
 def check_ready(model):
     """Before a paid run: the model is configured and a key is available. Returns what to record."""
     s = spec(model)
+    if s["provider"] == "ollama":
+        return dict(provider="ollama", api_id=s["api_id"], price_per_mtok=s["price_per_mtok"], host=OLLAMA_HOST,
+                    num_ctx=s.get("num_ctx"), local_model=ollama_model_info(s), key_source="none needed")
     api_key(s["provider"])
     return dict(provider=s["provider"], api_id=s["api_id"], price_per_mtok=s["price_per_mtok"],
                 thinking_map=s.get("reasoning") or {"off": "disabled", "on": "adaptive, summarized"},
