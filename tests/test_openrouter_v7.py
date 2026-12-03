@@ -3,7 +3,9 @@ import copy
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import openrouter_v7 as b
 from run_qwen_v7 import audit
@@ -89,6 +91,26 @@ class OpenRouterV7(unittest.TestCase):
         data['choices'][0]['message']['tool_calls'][0]['function']['arguments'] = '{broken'
         result = b.convert(data)
         self.assertEqual(result['content'][-1]['input'], {'_unparsed_arguments': '{broken'})
+
+    def test_preflight_empty_and_resume_provider_change_fail_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            client = b.Client(directory, 5)
+            with patch.object(b.urllib.request, 'urlopen') as urlopen, patch.object(b.json, 'load', return_value={'data': {'endpoints': []}}):
+                with self.assertRaises(RuntimeError):
+                    client.preflight()
+                self.assertEqual(urlopen.call_count, 1)
+            self.assertFalse((Path(directory) / 'attempts.jsonl').exists())
+            endpoint = {'tag': 'original/free', 'provider_name': 'original',
+                        'pricing': {'prompt': '0', 'completion': '0'},
+                        'supported_parameters': ['tools', 'reasoning', 'response_format',
+                                                 'max_tokens', 'tool_choice', 'parallel_tool_calls']}
+            with patch.object(b.urllib.request, 'urlopen'), patch.object(b.json, 'load', return_value={'data': {'endpoints': [endpoint]}}):
+                client.preflight()
+            self.assertEqual(client.provider, 'original/free')
+            changed = dict(endpoint, tag='different/free')
+            with patch.object(b.urllib.request, 'urlopen'), patch.object(b.json, 'load', return_value={'data': {'endpoints': [changed]}}):
+                with self.assertRaisesRegex(RuntimeError, 'provider unavailable'):
+                    client.preflight()
 
     def test_audit_fails_empty_duplicate_truncated_or_missing_probe(self):
         self.assertFalse(audit([], [], 2)['passed'])

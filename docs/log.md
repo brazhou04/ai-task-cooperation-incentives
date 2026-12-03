@@ -2,6 +2,14 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-03 — Qwen smoke attempted; free endpoint unavailable
+
+Smoke workflow 47174202634 passed offline checks, then stopped at the availability
+gate: OpenRouter returned zero endpoints for qwen/qwen3.8-27b:free. No generation
+requests, $0 API spend, no full experiment. Public diagnostics and run link are in
+qwen-v7-replication.md. Follow-up hardening pins provider and grader image across
+resumes; local suite is now 61 tests (52 pass, nine data-dependent skips).
+
 ## 2026-12-03 — Qwen v7 replication implementation
 
 User requested Qwen3.8 27B, thinking on only, and a free-endpoint smoke. Separate

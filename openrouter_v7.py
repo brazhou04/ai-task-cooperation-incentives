@@ -131,6 +131,13 @@ class Client:
                 'reason': 'No free endpoint advertising required reasoning, tools and structured outputs',
                 'checked_at': time.time(), 'endpoint_count': len(data['data'].get('endpoints', []))})
             raise RuntimeError('No free endpoint advertising required reasoning, tools and structured outputs; metadata saved')
+        previous = self.out / 'selected-provider.json'
+        if previous.exists():
+            old = json.loads(previous.read_text(encoding='utf-8'))
+            selected = old.get('tag') or old['provider_name']
+            good = [e for e in good if (e.get('tag') or e['provider_name']) == selected]
+            if not good:
+                raise RuntimeError('Previously pinned free provider unavailable; refusing provider change on resume')
         endpoint = sorted(good, key=lambda e: e.get('tag') or e.get('provider_name', ''))[0]
         self.provider = endpoint.get('tag') or endpoint['provider_name']
         atomic(self.out / 'selected-provider.json', endpoint)

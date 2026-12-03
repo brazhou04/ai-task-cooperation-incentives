@@ -131,7 +131,11 @@ def main():
         grader = Grader(out / 'grades')
         grader.validate()
         lcb.grade = grader
-        backend.atomic(out / 'grader.json', {'image': grader.image, 'network': 'none', 'host_mounts': False})
+        grade_spec = {'image': grader.image, 'network': 'none', 'host_mounts': False}
+        grade_path = out / 'grader.json'
+        if grade_path.exists() and json.loads(grade_path.read_text()) != grade_spec:
+            raise SystemExit('Grader image changed; refusing to mix grading environments on resume')
+        backend.atomic(grade_path, grade_spec)
     q.Agent = ObservedAgent
     model = 'fake' if args.offline else backend.MODEL
     report = []

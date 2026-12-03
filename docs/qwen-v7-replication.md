@@ -81,7 +81,7 @@ python -I run_qwen_v7.py --smoke --out results/qwen_v7_smoke --request-limit 400
 
 The GitHub Actions workflow `qwen-v7-smoke.yml` runs only this smoke. It checks
 availability before downloading the large dataset and always uploads diagnostics.
-It uses the existing secret in `brazhou04/ai-task-cooperation-incentives`.
+It uses the existing secret in `brazhou04/ai-task-cooperation-replication`.
 
 For a future authorized full run, omit `--smoke`, use a fresh directory, and set
 an appropriate explicit request cap. The default cap of 400 is intended for smoke,
@@ -101,7 +101,25 @@ Luna thinking-on cells. The 672 session rows are not independent replicates.
 
 ## Initial validation
 
-Offline suite: 60 tests, 51 passed, nine dataset-dependent tests skipped because
+Offline suite: 61 tests, 52 passed, nine dataset-dependent tests skipped because
 the LiveCodeBench data is not present locally. Eight-cell fake-model smoke passed.
 The public endpoint API returned `endpoints: []` on 2026-12-03; the real-model
 smoke must pass availability before it can generate any experimental observations.
+
+
+## Executed smoke result — 2026-12-03
+
+GitHub Actions run: https://github.com/brazhou04/ai-task-cooperation-replication/actions/runs/47174202634
+
+The Linux offline checks and all eight fake-model cells passed. The live smoke
+stopped at provider availability: the exact requested free model returned an empty
+endpoint list, independently observed from Windows and the GitHub runner. No
+model-generation requests were sent and API spend was $0. The dataset/grader and
+real-model stages were consequently skipped. This is a blocked live smoke, not
+successful evidence of Qwen behavior or compatibility. The nine dataset-dependent
+tests remain unverified in this run. No full experiment was launched.
+
+Public endpoint evidence is preserved in `docs/diagnostics/qwen38-free-endpoints.json`
+and `docs/diagnostics/qwen38-free-availability.json`; the workflow artifact also
+contains all offline-smoke records. Resume requires the exact free endpoint to
+become available with the required capabilities. Paid fallback remains disabled.
