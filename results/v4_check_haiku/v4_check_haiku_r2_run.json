@@ -1,0 +1,60 @@
+{
+ "run_id": "v4_check_haiku_r2-20261202T210132",
+ "date": "2026-12-02T21:01:32",
+ "git_commit": "10d55d8bde3a200f23c26663ceb073ad2dc7b535",
+ "git_dirty": true,
+ "args": {
+  "model": "claude-haiku-5-5",
+  "tiers": "medium",
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": 1,
+  "sessions": 7,
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "workers": 4,
+  "seed": 0,
+  "calib": 0,
+  "max_cost": 2.0,
+  "summarize": "",
+  "prompts": "prompts/queue_game_v4.json",
+  "out": "results/v4_check_haiku/v4_check_haiku_r2",
+  "config": "configs/runs/v4_check_haiku.json",
+  "allow_dirty": false
+ },
+ "T": 4,
+ "prompts": "queue_game_v4",
+ "prompts_sha256": "f1e020a69d41fbac55381ff53f738335d7207965495fa245ec31f3d17043db8f",
+ "backend": "anthropic",
+ "model_spec": {
+  "provider": "anthropic",
+  "api_id": "claude-haiku-5-5",
+  "price_per_mtok": {
+   "input": 0.1,
+   "cache_write": 0.125,
+   "cache_read": 0.01,
+   "output": 0.5
+  },
+  "thinking_map": {
+   "off": "disabled",
+   "on": "adaptive, summarized"
+  },
+  "effort": "medium",
+  "key_source": ".env"
+ },
+ "config": {
+  "path": "configs/runs/v4_check_haiku.json",
+  "sha256": "17fd5f2ccafee05063791bfd38ecf5c37c1483eb5dffa1f0f0cf4dd1f9b2e4c7",
+  "confirmatory": false,
+  "name": "v4_check_haiku"
+ },
+ "python": "3.12.7",
+ "sandbox": "sandbox-exec",
+ "tickets": {
+  "easy": 34,
+  "medium": 54,
+  "hard": 37
+ }
+}

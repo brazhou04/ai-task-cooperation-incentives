@@ -1,0 +1,60 @@
+{
+ "run_id": "v4_pilot_luna-20261202T211408",
+ "date": "2026-12-02T21:14:08",
+ "git_commit": "3029082f3abc395a47ff3bfd4898e4662d7c6f3b",
+ "git_dirty": true,
+ "args": {
+  "model": "gpt-6-luna",
+  "tiers": "medium",
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": 12,
+  "sessions": 7,
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "workers": 6,
+  "seed": 0,
+  "calib": 0,
+  "max_cost": 5.0,
+  "summarize": "",
+  "prompts": "prompts/queue_game_v4.json",
+  "out": "results/v4_pilot_luna/v4_pilot_luna",
+  "config": "configs/runs/v4_pilot_luna.json",
+  "allow_dirty": false
+ },
+ "T": 4,
+ "prompts": "queue_game_v4",
+ "prompts_sha256": "f1e020a69d41fbac55381ff53f738335d7207965495fa245ec31f3d17043db8f",
+ "backend": "openai",
+ "model_spec": {
+  "provider": "openai",
+  "api_id": "gpt-6-luna",
+  "price_per_mtok": {
+   "input": 0.1,
+   "cache_write": 0.125,
+   "cache_read": 0.01,
+   "output": 0.5
+  },
+  "thinking_map": {
+   "off": "none",
+   "on": "medium"
+  },
+  "effort": null,
+  "key_source": ".env"
+ },
+ "config": {
+  "path": "configs/runs/v4_pilot_luna.json",
+  "sha256": "b7486243efde4f1263db98740585f90bffc8660511bdbf2a42ffd98c860c23ca",
+  "confirmatory": false,
+  "name": "v4_pilot_luna"
+ },
+ "python": "3.12.12",
+ "sandbox": "sandbox-exec",
+ "tickets": {
+  "easy": 34,
+  "medium": 54,
+  "hard": 37
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "name": "v5_check_haiku",
+ "confirmatory": false,
+ "purpose": "Exploratory check of prompt v5 (choice by ticket id, queue order drawn per choice; docs/decisions/2026-12-02-option-order-confound.md) on Haiku, matched to the v4 check: 1 pair per condition, medium tier, the same pair number. Do agents use the ids correctly, and does the choice still follow the order shown?",
+ "args": {
+  "model": "claude-haiku-5-5",
+  "prompts": "prompts/queue_game_v5.json",
+  "tiers": "medium",
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": 1,
+  "sessions": 7,
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "workers": 4,
+  "seed": 0,
+  "max_cost": 1.0,
+  "out": "results/v5_check_haiku/v5_check_haiku"
+ }
+}

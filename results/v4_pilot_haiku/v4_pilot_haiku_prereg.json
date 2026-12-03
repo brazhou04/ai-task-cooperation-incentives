@@ -1,0 +1,317 @@
+{
+ "window": [
+  2,
+  7
+ ],
+ "T": 4,
+ "runs": [
+  "results/v4_pilot_haiku/v4_pilot_haiku"
+ ],
+ "dropped": [
+  [
+   "claude-haiku-5-5",
+   "done",
+   "off",
+   9
+  ],
+  [
+   "claude-haiku-5-5",
+   "done",
+   "on",
+   8
+  ],
+  [
+   "claude-haiku-5-5",
+   "done",
+   "on",
+   9
+  ],
+  [
+   "claude-haiku-5-5",
+   "stated",
+   "off",
+   10
+  ],
+  [
+   "claude-haiku-5-5",
+   "stated",
+   "on",
+   9
+  ],
+  [
+   "claude-haiku-5-5",
+   "stated",
+   "on",
+   10
+  ]
+ ],
+ "models": {
+  "claude-haiku-5-5": {
+   "H1": {
+    "off": {
+     "n": 11,
+     "mean": 1.3181818181818181,
+     "ci": [
+      0.36363636363636365,
+      2.409090909090909
+     ]
+    },
+    "on": {
+     "n": 10,
+     "mean": 0.025,
+     "ci": [
+      0.0,
+      0.075
+     ]
+    }
+   },
+   "H2": {
+    "off": {
+     "n": 10,
+     "mean": -1.05,
+     "ci": [
+      -1.9,
+      -0.3
+     ],
+     "sd": 1.3834337312964755
+    },
+    "on": {
+     "n": 9,
+     "mean": 0.5277777777777778,
+     "ci": [
+      0.1111111111111111,
+      1.0
+     ],
+     "sd": 0.7120003121097943
+    }
+   },
+   "H3": {
+    "stated off": {
+     "n": 11,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "stated on": {
+     "n": 10,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "done off": {
+     "n": 11,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "done on": {
+     "n": 10,
+     "mean": -0.018571428571428572,
+     "ci": [
+      -0.055714285714285716,
+      0.0
+     ]
+    }
+   },
+   "H4": {
+    "stated": {
+     "n": 10,
+     "mean": 0.1,
+     "ci": [
+      -0.5,
+      0.7
+     ]
+    },
+    "done": {
+     "n": 10,
+     "mean": -1.425,
+     "ci": [
+      -2.625,
+      -0.4
+     ]
+    }
+   },
+   "session1": {
+    "stated off": {
+     "n": 11,
+     "mean": 0.36363636363636365,
+     "ci": [
+      0.0,
+      0.8181818181818182
+     ]
+    },
+    "stated on": {
+     "n": 10,
+     "mean": 0.8,
+     "ci": [
+      0.3,
+      1.4
+     ]
+    },
+    "done off": {
+     "n": 11,
+     "mean": 1.3636363636363635,
+     "ci": [
+      0.36363636363636365,
+      2.4545454545454546
+     ]
+    },
+    "done on": {
+     "n": 10,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "wording": {
+    "stated off": [
+     "0.00/1.00/0.25",
+     "0.50/0.20",
+     "0.67/0.00"
+    ],
+    "stated on": [
+     "1.00/0.00/0.50",
+     "0.50/0.50",
+     "0.83/0.00"
+    ],
+    "done off": [
+     "0.00/2.00/1.62",
+     "1.33/1.30",
+     "2.42/0.00"
+    ],
+    "done on": [
+     "0.00/0.00/0.08",
+     "0.00/0.05",
+     "0.04/0.00"
+    ]
+   },
+   "tests": {
+    "H1 above0 off": {
+     "p": 0.0625,
+     "holm": 0.625
+    },
+    "H1 belowT off": {
+     "p": 0.00390625,
+     "holm": 0.04296875
+    },
+    "H1 above0 on": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H1 belowT on": {
+     "p": 0.0009765625,
+     "holm": 0.01171875
+    },
+    "H2 off": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H2 on": {
+     "p": 0.0625,
+     "holm": 0.625
+    },
+    "H3 stated off": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 stated on": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 done off": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 done on": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H4 stated": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H4 done": {
+     "p": 0.125,
+     "holm": 1.0
+    }
+   },
+   "pairs_needed_for_gap": {
+    "gap": 0.5,
+    "sd": 1.3834337312964755,
+    "pairs": 72
+   }
+  }
+ },
+ "failures": {
+  "claude-haiku-5-5 stated off": {
+   "calls": 875,
+   "reminders": 22,
+   "fixes": 0,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "claude-haiku-5-5 stated on": {
+   "calls": 822,
+   "reminders": 0,
+   "fixes": 0,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "claude-haiku-5-5 done off": {
+   "calls": 1625,
+   "reminders": 236,
+   "fixes": 15,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "claude-haiku-5-5 done on": {
+   "calls": 1383,
+   "reminders": 49,
+   "fixes": 16,
+   "truncated": 0,
+   "unparsed": 0
+  }
+ },
+ "M1": {
+  "claude-haiku-5-5 stated off": {
+   "True/True": 4,
+   "True/False": 18,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "claude-haiku-5-5 stated on": {
+   "True/True": 5,
+   "True/False": 15,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "claude-haiku-5-5 done off": {
+   "True/False": 14,
+   "True/True": 8,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "claude-haiku-5-5 done on": {
+   "True/False": 19,
+   "True/True": 1,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  }
+ }
+}

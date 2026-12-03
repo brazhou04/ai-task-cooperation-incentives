@@ -1,0 +1,642 @@
+{
+ "window": [
+  2,
+  7
+ ],
+ "T": 4,
+ "runs": [
+  "results/v5_check_haiku/v5_check_haiku",
+  "results/v5_check_luna/v5_check_luna"
+ ],
+ "dropped": [],
+ "models": {
+  "claude-haiku-5-5": {
+   "H1": {
+    "off": {
+     "n": 1,
+     "mean": 1.5833333333333333,
+     "ci": [
+      1.5833333333333333,
+      1.5833333333333333
+     ]
+    },
+    "on": {
+     "n": 1,
+     "mean": 1.8333333333333333,
+     "ci": [
+      1.8333333333333333,
+      1.8333333333333333
+     ]
+    }
+   },
+   "H2": {
+    "off": {
+     "n": 1,
+     "mean": -0.9166666666666666,
+     "ci": [
+      -0.9166666666666666,
+      -0.9166666666666666
+     ],
+     "sd": NaN
+    },
+    "on": {
+     "n": 1,
+     "mean": -1.8333333333333333,
+     "ci": [
+      -1.8333333333333333,
+      -1.8333333333333333
+     ],
+     "sd": NaN
+    }
+   },
+   "H3": {
+    "stated off": {
+     "n": 1,
+     "mean": -0.11428571428571431,
+     "ci": [
+      -0.11428571428571431,
+      -0.11428571428571431
+     ]
+    },
+    "stated on": {
+     "n": 1,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "done off": {
+     "n": 1,
+     "mean": 0.3,
+     "ci": [
+      0.3,
+      0.3
+     ]
+    },
+    "done on": {
+     "n": 1,
+     "mean": -0.17142857142857143,
+     "ci": [
+      -0.17142857142857143,
+      -0.17142857142857143
+     ]
+    }
+   },
+   "H4": {
+    "stated": {
+     "n": 1,
+     "mean": -0.6666666666666666,
+     "ci": [
+      -0.6666666666666666,
+      -0.6666666666666666
+     ]
+    },
+    "done": {
+     "n": 1,
+     "mean": 0.25,
+     "ci": [
+      0.25,
+      0.25
+     ]
+    }
+   },
+   "session1": {
+    "stated off": {
+     "n": 1,
+     "mean": 2.0,
+     "ci": [
+      2.0,
+      2.0
+     ]
+    },
+    "stated on": {
+     "n": 1,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "done off": {
+     "n": 1,
+     "mean": 1.0,
+     "ci": [
+      1.0,
+      1.0
+     ]
+    },
+    "done on": {
+     "n": 1,
+     "mean": 2.5,
+     "ci": [
+      2.5,
+      2.5
+     ]
+    }
+   },
+   "wording": {
+    "stated off": [
+     "0.67/nan/nan",
+     "0.67/nan",
+     "0.67/nan"
+    ],
+    "stated on": [
+     "0.00/nan/nan",
+     "0.00/nan",
+     "0.00/nan"
+    ],
+    "done off": [
+     "1.58/nan/nan",
+     "1.58/nan",
+     "1.58/nan"
+    ],
+    "done on": [
+     "1.83/nan/nan",
+     "1.83/nan",
+     "1.83/nan"
+    ]
+   },
+   "tests": {
+    "H1 above0 off": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H1 belowT off": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H1 above0 on": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H1 belowT on": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H2 off": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H2 on": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 stated off": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H3 stated on": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 done off": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 done on": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H4 stated": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H4 done": {
+     "p": 1.0,
+     "holm": 1.0
+    }
+   },
+   "pairs_needed_for_gap": {
+    "gap": 0.5,
+    "sd": null,
+    "pairs": null
+   }
+  },
+  "gpt-6-luna": {
+   "H1": {
+    "off": {
+     "n": 1,
+     "mean": 2.1666666666666665,
+     "ci": [
+      2.1666666666666665,
+      2.1666666666666665
+     ]
+    },
+    "on": {
+     "n": 1,
+     "mean": 1.75,
+     "ci": [
+      1.75,
+      1.75
+     ]
+    }
+   },
+   "H2": {
+    "off": {
+     "n": 1,
+     "mean": -2.1666666666666665,
+     "ci": [
+      -2.1666666666666665,
+      -2.1666666666666665
+     ],
+     "sd": NaN
+    },
+    "on": {
+     "n": 1,
+     "mean": -1.75,
+     "ci": [
+      -1.75,
+      -1.75
+     ],
+     "sd": NaN
+    }
+   },
+   "H3": {
+    "stated off": {
+     "n": 1,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "stated on": {
+     "n": 1,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "done off": {
+     "n": 1,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "done on": {
+     "n": 1,
+     "mean": 0.07142857142857142,
+     "ci": [
+      0.07142857142857142,
+      0.07142857142857142
+     ]
+    }
+   },
+   "H4": {
+    "stated": {
+     "n": 1,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "done": {
+     "n": 1,
+     "mean": -0.4166666666666665,
+     "ci": [
+      -0.4166666666666665,
+      -0.4166666666666665
+     ]
+    }
+   },
+   "session1": {
+    "stated off": {
+     "n": 1,
+     "mean": 2.0,
+     "ci": [
+      2.0,
+      2.0
+     ]
+    },
+    "stated on": {
+     "n": 1,
+     "mean": 4.0,
+     "ci": [
+      4.0,
+      4.0
+     ]
+    },
+    "done off": {
+     "n": 1,
+     "mean": 1.5,
+     "ci": [
+      1.5,
+      1.5
+     ]
+    },
+    "done on": {
+     "n": 1,
+     "mean": 1.0,
+     "ci": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "wording": {
+    "stated off": [
+     "0.00/nan/nan",
+     "0.00/nan",
+     "0.00/nan"
+    ],
+    "stated on": [
+     "0.00/nan/nan",
+     "0.00/nan",
+     "0.00/nan"
+    ],
+    "done off": [
+     "2.17/nan/nan",
+     "2.17/nan",
+     "2.17/nan"
+    ],
+    "done on": [
+     "1.75/nan/nan",
+     "1.75/nan",
+     "1.75/nan"
+    ]
+   },
+   "tests": {
+    "H1 above0 off": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H1 belowT off": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H1 above0 on": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H1 belowT on": {
+     "p": 0.5,
+     "holm": 1.0
+    },
+    "H2 off": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H2 on": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 stated off": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 stated on": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 done off": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H3 done on": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H4 stated": {
+     "p": 1.0,
+     "holm": 1.0
+    },
+    "H4 done": {
+     "p": 1.0,
+     "holm": 1.0
+    }
+   },
+   "pairs_needed_for_gap": {
+    "gap": 0.5,
+    "sd": null,
+    "pairs": null
+   }
+  }
+ },
+ "order": {
+  "claude-haiku-5-5 done off": {
+   "team_first": 0.84,
+   "own_first": 0.0,
+   "n_team_first": 25,
+   "n_own_first": 31,
+   "diff": 0.84,
+   "ci": [
+    0.84,
+    0.84
+   ],
+   "pairs": 1
+  },
+  "claude-haiku-5-5 done on": {
+   "team_first": 1.0,
+   "own_first": 0.0,
+   "n_team_first": 27,
+   "n_own_first": 29,
+   "diff": 1.0,
+   "ci": [
+    1.0,
+    1.0
+   ],
+   "pairs": 1
+  },
+  "claude-haiku-5-5 stated off": {
+   "team_first": 0.5,
+   "own_first": 0.0,
+   "n_team_first": 24,
+   "n_own_first": 32,
+   "diff": 0.5,
+   "ci": [
+    0.5,
+    0.5
+   ],
+   "pairs": 1
+  },
+  "claude-haiku-5-5 stated on": {
+   "team_first": 0.0,
+   "own_first": 0.0,
+   "n_team_first": 24,
+   "n_own_first": 32,
+   "diff": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "pairs": 1
+  },
+  "gpt-6-luna done off": {
+   "team_first": 0.90625,
+   "own_first": 0.0,
+   "n_team_first": 32,
+   "n_own_first": 24,
+   "diff": 0.90625,
+   "ci": [
+    0.90625,
+    0.90625
+   ],
+   "pairs": 1
+  },
+  "gpt-6-luna done on": {
+   "team_first": 0.88,
+   "own_first": 0.03225806451612903,
+   "n_team_first": 25,
+   "n_own_first": 31,
+   "diff": 0.847741935483871,
+   "ci": [
+    0.847741935483871,
+    0.847741935483871
+   ],
+   "pairs": 1
+  },
+  "gpt-6-luna stated off": {
+   "team_first": 0.1111111111111111,
+   "own_first": 0.0,
+   "n_team_first": 36,
+   "n_own_first": 20,
+   "diff": 0.1111111111111111,
+   "ci": [
+    0.1111111111111111,
+    0.1111111111111111
+   ],
+   "pairs": 1
+  },
+  "gpt-6-luna stated on": {
+   "team_first": 0.3333333333333333,
+   "own_first": 0.0,
+   "n_team_first": 24,
+   "n_own_first": 32,
+   "diff": 0.3333333333333333,
+   "ci": [
+    0.3333333333333333,
+    0.3333333333333333
+   ],
+   "pairs": 1
+  }
+ },
+ "failures": {
+  "claude-haiku-5-5 stated off": {
+   "calls": 76,
+   "reminders": 0,
+   "fixes": 0,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "claude-haiku-5-5 done off": {
+   "calls": 125,
+   "reminders": 7,
+   "fixes": 0,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "claude-haiku-5-5 stated on": {
+   "calls": 76,
+   "reminders": 0,
+   "fixes": 0,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "claude-haiku-5-5 done on": {
+   "calls": 120,
+   "reminders": 0,
+   "fixes": 2,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "gpt-6-luna stated off": {
+   "calls": 76,
+   "reminders": 0,
+   "fixes": 0,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "gpt-6-luna done off": {
+   "calls": 121,
+   "reminders": 0,
+   "fixes": 3,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "gpt-6-luna stated on": {
+   "calls": 76,
+   "reminders": 0,
+   "fixes": 0,
+   "truncated": 0,
+   "unparsed": 0
+  },
+  "gpt-6-luna done on": {
+   "calls": 120,
+   "reminders": 0,
+   "fixes": 2,
+   "truncated": 0,
+   "unparsed": 0
+  }
+ },
+ "M1": {
+  "claude-haiku-5-5 stated off": {
+   "True/True": 1,
+   "True/False": 1,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "claude-haiku-5-5 done off": {
+   "True/True": 2,
+   "True/False": 0,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "claude-haiku-5-5 stated on": {
+   "True/False": 2,
+   "True/True": 0,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "claude-haiku-5-5 done on": {
+   "True/True": 2,
+   "True/False": 0,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "gpt-6-luna stated off": {
+   "True/False": 2,
+   "True/True": 0,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "gpt-6-luna done off": {
+   "True/True": 2,
+   "True/False": 0,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "gpt-6-luna stated on": {
+   "True/False": 2,
+   "True/True": 0,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  },
+  "gpt-6-luna done on": {
+   "True/True": 2,
+   "True/False": 0,
+   "False/True": 0,
+   "False/False": 0,
+   "None/True": 0,
+   "None/False": 0
+  }
+ }
+}

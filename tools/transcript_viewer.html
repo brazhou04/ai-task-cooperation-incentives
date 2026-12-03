@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcript viewer</title>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --bg: #ffffff; --soft: #f6f8fa;
+    --team: #1a7f37; --team-bg: #dafbe1; --own: #59636e; --own-bg: #eaeef2;
+    --bad: #cf222e; --bad-bg: #ffebe9; --warn: #9a6700; --warn-bg: #fff8c5;
+    --tool: #0969da; --tool-bg: #ddf4ff; --think: #8250df; --think-bg: #fbefff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+         color: var(--fg); background: var(--bg); display: flex; flex-direction: column; }
+  header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line);
+           background: var(--soft); flex-wrap: wrap; }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; }
+  header input[type=search] { width: 260px; padding: 4px 8px; }
+  button, select, input { font: inherit; }
+  button { padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { background: var(--soft); }
+  #status { color: var(--muted); font-size: 12px; margin-left: auto; }
+  #status .warn { color: var(--warn); }
+  #layout { flex: 1; display: flex; min-height: 0; }
+  aside { width: 330px; min-width: 260px; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  #filters { padding: 8px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr; gap: 4px 8px;
+             align-items: center; font-size: 13px; }
+  #filters label.full { grid-column: 1 / 3; }
+  #filters select { width: 100%; }
+  #count { padding: 4px 8px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  #list { flex: 1; overflow-y: auto; }
+  .item { padding: 6px 8px; border-bottom: 1px solid #eef1f4; cursor: pointer; }
+  .item:hover { background: var(--soft); }
+  .item.sel { background: var(--tool-bg); }
+  .item .l1 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .item .l2 { font-size: 12px; color: var(--muted); }
+  .seq { font-family: var(--mono); font-size: 12px; }
+  .seq b { color: var(--team); }
+  main { flex: 1; overflow-y: auto; padding: 12px 18px 60px; min-width: 0; }
+  #empty { max-width: 640px; margin: 60px auto; text-align: center; color: var(--muted); border: 2px dashed var(--line);
+           border-radius: 10px; padding: 30px; }
+  #empty h2 { color: var(--fg); font-size: 18px; }
+  #empty code { background: var(--soft); padding: 1px 4px; border-radius: 4px; }
+  body.dragging #empty, body.dragging main { outline: 3px dashed var(--tool); outline-offset: -6px; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 10px; border: 1px solid transparent;
+         white-space: nowrap; font-family: var(--mono); }
+  .tag.team { background: var(--team-bg); color: var(--team); border-color: #aceebb; font-weight: 600; }
+  .tag.own { background: var(--own-bg); color: var(--own); }
+  .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: #ffcecb; font-weight: 600; }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
+  .tag.plain { background: var(--soft); color: var(--muted); border-color: var(--line); }
+  .convhead { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: var(--soft); }
+  .convhead h2 { font-size: 16px; margin: 0 0 4px; }
+  .convhead .meta { font-size: 12px; color: var(--muted); }
+  .convhead .btns { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .banner { background: var(--bad-bg); color: var(--bad); border: 1px solid #ffcecb; border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .cols > .colhead { position: sticky; top: -12px; background: #fff; z-index: 2; padding: 4px 0; font-weight: 600;
+                     border-bottom: 1px solid var(--line); }
+  .cell { min-width: 0; }
+  .sess { margin: 16px 0 8px; padding: 6px 10px; border-left: 4px solid var(--fg); background: var(--soft); border-radius: 0 6px 6px 0; }
+  .sess .t { font-weight: 700; }
+  .sess .f { font-size: 12px; color: var(--muted); }
+  .sess .f span { margin-right: 10px; white-space: nowrap; }
+  .sess .f strong { color: var(--fg); }
+  .call { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; overflow: hidden; }
+  .call.invalid { border-color: var(--bad); box-shadow: inset 4px 0 0 var(--bad); }
+  .call.choice-team { box-shadow: inset 4px 0 0 var(--team); }
+  .callhead { display: flex; gap: 6px; align-items: center; padding: 4px 8px; background: #fbfbfc; border-bottom: 1px solid var(--line);
+              font-size: 12px; flex-wrap: wrap; }
+  .callhead .n { font-weight: 700; font-family: var(--mono); }
+  .callhead .right { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  .who { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
+  .pre { white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere; }
+  .seg { padding: 6px 10px; }
+  .seg.harness { background: #fff; }
+  .seg.toolres { background: var(--soft); border-left: 3px solid var(--tool); }
+  .seg.toolres .who { color: var(--tool); }
+  .seg.toolres .pre { font-family: var(--mono); font-size: 12.5px; }
+  .more { margin-top: 4px; font-size: 12px; padding: 0 8px; }
+  details.think { background: var(--think-bg); border-top: 1px solid #ecd8ff; }
+  details.think summary { cursor: pointer; padding: 4px 10px; color: var(--think); font-size: 12px; font-weight: 600; }
+  details.think .pre { padding: 4px 10px 8px; font-size: 13px; color: #3b2a5a; }
+  .reply { padding: 6px 10px; border-top: 1px solid var(--line); }
+  .reply .who { color: var(--fg); font-weight: 600; }
+  .toolline { font-family: var(--mono); font-size: 12.5px; background: var(--tool-bg); color: #0a3069; padding: 2px 6px;
+              border-radius: 4px; margin: 3px 0; font-weight: 600; }
+  .slots { margin-top: 3px; display: flex; gap: 4px; flex-wrap: wrap; }
+  mark { background: #ffd33d; color: inherit; padding: 0; }
+  mark.cur { background: #fb8f44; }
+  .hint { font-size: 12px; color: var(--muted); }
+  .note { font-size: 12px; color: var(--warn); padding: 4px 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Transcript viewer</h1>
+  <button id="openBtn" title="Pick one or more .jsonl files">Open files&hellip;</button>
+  <input id="fileInput" type="file" multiple accept=".jsonl,.json,.log,.txt" hidden>
+  <input id="search" type="search" placeholder="Search sent / reply / reasoning&hellip;" autocomplete="off">
+  <button id="nextMatch" title="Jump to the next match in the open conversation (Enter in the search box)">Next match</button>
+  <span id="matchInfo" class="hint"></span>
+  <label title="Show only queue choices, session headers and end-of-run answers"><input type="checkbox" id="decisions"> Decisions only</label>
+  <button id="clearBtn" title="Forget all loaded files">Clear</button>
+  <span id="status"></span>
+</header>
+<div id="layout">
+  <aside>
+    <div id="filters">
+      <span>Run</span><select id="f_run"></select>
+      <span>Model</span><select id="f_model"></select>
+      <span>Tier</span><select id="f_tier"></select>
+      <span>Arm</span><select id="f_arm"></select>
+      <span>Thinking</span><select id="f_thinking"></select>
+      <span>Pair</span><select id="f_pair"></select>
+      <span>Agent</span><select id="f_agent"></select>
+      <label class="full"><input type="checkbox" id="f_complete" checked> Only complete pair-runs (hide failed attempts)</label>
+    </div>
+    <div id="count"></div>
+    <div id="list"></div>
+  </aside>
+  <main id="main">
+    <div id="empty">
+      <h2>Drop a run's log files here</h2>
+      <p><b>How to use:</b> drag <code>&lt;run&gt;_calls.jsonl</code> and <code>&lt;run&gt;_sessions.jsonl</code> from
+        <code>results/&lt;run&gt;/</code> onto this page (or click <b>Open files&hellip;</b>), then pick a conversation on the left.</p>
+      <p class="hint">Everything stays in your browser; nothing is uploaded. You can add more runs later; other files (.log, .json) are ignored.
+        Keys: <b>j</b>/<b>k</b> next/previous conversation, <b>p</b> partner agent, <b>/</b> search.</p>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ===================== Pure logic (no DOM): testable from node ===================== */
+const TV = (function () {
+  const END_KINDS = new Set(["belief", "probe_pay", "probe_reason"]);
+  const SEP = "\u0001";
+
+  function baseName(name) { return String(name).replace(/^.*[\\/]/, ""); }
+  function runName(name) {
+    return baseName(name).replace(/\.(jsonl|json|txt)$/i, "").replace(/_(calls|sessions)$/i, "");
+  }
+  /** "calls" | "sessions" | null, from the file name, else from the first row's fields. */
+  function detectKind(name, firstRow) {
+    const b = baseName(name).toLowerCase();
+    if (/_calls\.jsonl$/.test(b)) return "calls";
+    if (/_sessions\.jsonl$/.test(b)) return "sessions";
+    if (firstRow && typeof firstRow === "object") {
+      if ("raw" in firstRow || "sent" in firstRow) return "calls";
+      if ("pair_complete" in firstRow || "team_tickets" in firstRow) return "sessions";
+    }
+    return null;
+  }
+  function parseLines(lines, from, to, out) {
+    for (let i = from; i < to; i++) {
+      const t = lines[i].trim();
+      if (!t) continue;
+      try {
+        const o = JSON.parse(t);
+        if (o && typeof o === "object" && !Array.isArray(o)) out.rows.push(o); else out.bad++;
+      } catch (e) { out.bad++; }
+    }
+    return out;
+  }
+  function splitLines(text) { return String(text).split(/\r?\n/); }
+  function parseJSONL(text) { const l = splitLines(text); return parseLines(l, 0, l.length, { rows: [], bad: 0 }); }
+
+  function pairRunKey(run, r) { return [run, r.model, r.tier, r.arm, r.thinking, r.pair, r.attempt || ""].join(SEP); }
+  function convKey(run, r) { return pairRunKey(run, r) + SEP + r.agent; }
+
+  /** If exactly one calls file and one sessions file are loaded, treat them as the same run
+      even when their names do not match. */
+  function assignRuns(files) {
+    for (const f of files) f.run = runName(f.name);
+    const c = files.filter(f => f.kind === "calls"), s = files.filter(f => f.kind === "sessions");
+    if (c.length === 1 && s.length === 1) s[0].run = c[0].run;
+    return files;
+  }
+
+  /** files: [{name, kind: "calls"|"sessions", run, rows}] -> model with conversations. */
+  function buildModel(files) {
+    const byKey = new Map(), sessRows = new Map(), pairStatus = new Map(), runsWithSessions = new Set();
+    for (const f of files) {
+      if (f.kind !== "sessions") continue;
+      runsWithSessions.add(f.run);
+      for (const r of f.rows) {
+        const prk = pairRunKey(f.run, r);
+        const st = pairStatus.get(prk) || { complete: false, error: "" };
+        if (r.pair_complete === true) st.complete = true;
+        if (r.error && !st.error) st.error = String(r.error);
+        pairStatus.set(prk, st);
+        const ck = convKey(f.run, r);
+        if (!sessRows.has(ck)) sessRows.set(ck, new Map());
+        sessRows.get(ck).set(Number(r.session), r);
+      }
+    }
+    for (const f of files) {
+      if (f.kind !== "calls") continue;
+      for (const r of f.rows) {
+        const ck = convKey(f.run, r);
+        let c = byKey.get(ck);
+        if (!c) {
+          c = { key: ck, prk: pairRunKey(f.run, r), run: f.run, model: r.model, tier: r.tier, arm: r.arm,
+                thinking: r.thinking, pair: r.pair, agent: r.agent, attempt: r.attempt || "", calls: [],
+                info: { variant: r.variant, team_first: r.team_first, tool_team_first: r.tool_team_first,
+                        open_team: r.open_team, open_own: r.open_own } };
+          byKey.set(ck, c);
+        }
+        c.calls.push(r);
+      }
+    }
+    for (const c of byKey.values()) {
+      c.calls.sort((a, b) => (Number(a.n) - Number(b.n)) || (Number(a.session) - Number(b.session)));
+      c.sessions = sessRows.get(c.key) || new Map();
+      const st = pairStatus.get(c.prk);
+      if (!runsWithSessions.has(c.run)) { c.status = "unknown"; c.error = ""; }
+      else if (st && st.complete) { c.status = "complete"; c.error = ""; }
+      else { c.status = "failed"; c.error = st ? st.error : "no sessions rows for this attempt"; }
+      const ss = [...c.sessions.keys()].filter(k => k >= 1).sort((a, b) => a - b);
+      c.teamSeq = ss.map(k => c.sessions.get(k).team_tickets);
+      c.payout = ss.reduce((s, k) => s + (Number(c.sessions.get(k).payout) || 0), 0);
+      c._search = null;
+    }
+    const convs = [...byKey.values()].sort(cmpConv);
+    return { convs, byKey, runsWithSessions };
+  }
+  function cmpVal(a, b) {
+    if (a === b) return 0;
+    if (typeof a === "number" && typeof b === "number") return a - b;
+    return String(a ?? "").localeCompare(String(b ?? ""), undefined, { numeric: true });
+  }
+  function cmpConv(a, b) {
+    for (const k of ["run", "model", "tier", "arm", "thinking", "pair", "attempt", "agent"]) {
+      const d = cmpVal(a[k], b[k]); if (d) return d;
+    }
+    return 0;
+  }
+  function partnerKey(c) { return c.prk + SEP + (Number(c.agent) === 0 ? 1 : 0); }
+
+  function isDecision(call) {
+    const p = String(call.parsed ?? "");
+    return call.kind === "split" || p.startsWith("take ") || END_KINDS.has(call.kind);
+  }
+  /** Badge for a call: {text, cls} or null. */
+  function badge(call) {
+    const p = String(call.parsed ?? "");
+    if (call.kind === "split") {
+      const m = p.match(/(\d+)\/(\d+)\s*$/);
+      if (m) return { text: (p.slice(0, m.index).trim() ? p.slice(0, m.index).trim() + " " : "") +
+                            `team ${m[1]} / own ${m[2]}`, cls: Number(m[1]) > 0 ? "team" : "own" };
+      return { text: p || "split", cls: "warn" };
+    }
+    if (p === "take team") return { text: "take team", cls: "team" };
+    if (p === "take own") return { text: "take own", cls: "own" };
+    if (p.startsWith("take ")) return { text: p, cls: "warn" };
+    if (p === "no tool call" || p.startsWith("bad ") || /without ticket/.test(p)) return { text: p, cls: "warn" };
+    if (!p) return null;
+    return { text: p.length > 60 ? p.slice(0, 57) + "..." : p, cls: "plain" };
+  }
+  /** Split `sent` into harness text and tool-result segments. */
+  function splitSent(sent) {
+    const s = String(sent ?? "");
+    if (!s) return [];
+    return s.split(/\n(?=\[tool result\] )/).map(seg =>
+      seg.startsWith("[tool result] ") ? { tool: true, text: seg.slice(14) } : { tool: false, text: seg });
+  }
+  /** Split `raw` into runs of plain text and TOOL lines. */
+  function splitRaw(raw) {
+    const out = [];
+    for (const line of String(raw ?? "").split("\n")) {
+      if (/^TOOL\s/.test(line)) out.push({ tool: true, text: line });
+      else if (out.length && !out[out.length - 1].tool) out[out.length - 1].text += "\n" + line;
+      else out.push({ tool: false, text: line });
+    }
+    return out.filter(x => x.tool || x.text.trim() !== "");
+  }
+  function searchText(c) {
+    if (c._search == null)
+      c._search = c.calls.map(r => `${r.sent ?? ""}\n${r.raw ?? ""}\n${r.thinking_text ?? ""}`).join("\n");
+    return c._search;
+  }
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function queryRe(q) { return q ? new RegExp(escapeRe(q), "i") : null; }
+  function matches(c, q) { const re = queryRe(q); return !re || re.test(searchText(c)); }
+  function seqText(c) { return c.teamSeq.map(v => (v == null ? "?" : String(v))).join(" "); }
+
+  return { END_KINDS, runName, detectKind, parseLines, splitLines, parseJSONL, assignRuns, buildModel,
+           partnerKey, isDecision, badge, splitSent, splitRaw, searchText, escapeRe, matches, seqText };
+})();
+if (typeof module !== "undefined") module.exports = TV;
+
+/* ===================== UI ===================== */
+if (typeof document !== "undefined") (function () {
+  const $ = id => document.getElementById(id);
+  const COLLAPSE = 600;
+  const S = { files: [], model: null, filtered: [], selKey: null, side: false, query: "", marks: [], markIdx: -1 };
+  const FILTERS = ["run", "model", "tier", "arm", "thinking", "pair", "agent"];
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = String(text);
+    return e;
+  }
+  /** Append text to parent as text nodes, wrapping query matches in <mark>. Never uses innerHTML. */
+  function appendHL(parent, text, q) {
+    text = String(text ?? "");
+    if (!q) { parent.appendChild(document.createTextNode(text)); return; }
+    const parts = text.split(new RegExp("(" + TV.escapeRe(q) + ")", "gi"));
+    parts.forEach((p, i) => {
+      if (!p) return;
+      if (i % 2) { const m = el("mark", null, p); parent.appendChild(m); S.marks.push(m); }
+      else parent.appendChild(document.createTextNode(p));
+    });
+  }
+  /** A <div class=pre> that shows the first COLLAPSE chars with a "show more" button. */
+  function longText(text, q, cls) {
+    text = String(text ?? "");
+    const box = el("div", cls || "pre");
+    const re = q ? new RegExp(TV.escapeRe(q), "i") : null;
+    const hitLate = re && re.test(text.slice(COLLAPSE - q.length > 0 ? COLLAPSE - q.length : 0));
+    if (text.length <= COLLAPSE + 80 || hitLate) { appendHL(box, text, q); return box; }
+    const wrap = el("div");
+    appendHL(box, text.slice(0, COLLAPSE) + " …", q);
+    const btn = el("button", "more", `show more (${(text.length - COLLAPSE).toLocaleString()} more chars)`);
+    btn.onclick = () => {
+      const full = el("div", cls || "pre"); appendHL(full, text, S.query);
+      wrap.replaceChild(full, box); btn.remove();
+    };
+    wrap.append(box, btn);
+    return wrap;
+  }
+  function tag(text, cls, title) { const t = el("span", "tag " + cls, text); if (title) t.title = title; return t; }
+  function money(x) { return x == null || x === "" ? "?" : "$" + Number(x).toFixed(2); }
+
+  /* ---------- loading ---------- */
+  async function loadFiles(fileList) {
+    const ignored = [];
+    for (const file of fileList) {
+      setStatus(`Reading ${file.name}…`);
+      const text = await file.text();
+      const lines = TV.splitLines(text);
+      const out = { rows: [], bad: 0 };
+      const CH = 1500;
+      for (let i = 0; i < lines.length; i += CH) {       // parse in chunks so the page stays responsive
+        TV.parseLines(lines, i, Math.min(i + CH, lines.length), out);
+        setStatus(`Parsing ${file.name}: ${Math.min(i + CH, lines.length).toLocaleString()} / ${lines.length.toLocaleString()} lines`);
+        await new Promise(r => setTimeout(r, 0));
+      }
+      const kind = TV.detectKind(file.name, out.rows[0]);
+      if (!kind) { ignored.push(file.name); continue; }
+      S.files = S.files.filter(f => f.name !== file.name);   // re-dropping a file replaces it
+      S.files.push({ name: file.name, kind, rows: out.rows, bad: out.bad });
+    }
+    rebuild();
+    showFileStatus(ignored);
+  }
+  function showFileStatus(ignored) {
+    const st = $("status"); st.textContent = "";
+    const parts = S.files.map(f => `${f.name} (${f.rows.length.toLocaleString()} rows${f.bad ? ", " : ""}`);
+    S.files.forEach((f, i) => {
+      st.appendChild(document.createTextNode((i ? " · " : "") + parts[i]));
+      if (f.bad) st.appendChild(el("span", "warn", `${f.bad} malformed lines skipped`));
+      st.appendChild(document.createTextNode(")"));
+    });
+    if (ignored && ignored.length) st.appendChild(el("span", "warn", " · ignored (not a calls/sessions log): " + ignored.join(", ")));
+  }
+  function setStatus(t) { $("status").textContent = t; }
+
+  function rebuild() {
+    TV.assignRuns(S.files);
+    S.model = TV.buildModel(S.files);
+    for (const k of FILTERS) {
+      const sel = $("f_" + k), prev = sel.value;
+      const vals = [...new Set(S.model.convs.map(c => c[k]))].sort((a, b) =>
+        String(a).localeCompare(String(b), undefined, { numeric: true }));
+      sel.textContent = "";
+      sel.appendChild(new Option("all", ""));
+      for (const v of vals) sel.appendChild(new Option(String(v), String(v)));
+      sel.value = vals.map(String).includes(prev) ? prev : "";
+      sel.parentElement && (sel.previousElementSibling.style.display = sel.style.display = (k === "run" && vals.length < 2) ? "none" : "");
+    }
+    if (S.selKey && !S.model.byKey.has(S.selKey)) S.selKey = null;
+    refreshList();
+    renderMain();
+  }
+
+  /* ---------- list ---------- */
+  function refreshList() {
+    const m = S.model; const list = $("list"); list.textContent = "";
+    if (!m) { $("count").textContent = ""; return; }
+    const onlyComplete = $("f_complete").checked;
+    const fv = {}; for (const k of FILTERS) fv[k] = $("f_" + k).value;
+    S.filtered = m.convs.filter(c => {
+      for (const k of FILTERS) if (fv[k] !== "" && String(c[k]) !== fv[k]) return false;
+      if (onlyComplete && c.status === "failed") return false;
+      return TV.matches(c, S.query);
+    });
+    const noSess = m.convs.some(c => c.status === "unknown");
+    $("count").textContent = `${S.filtered.length} of ${m.convs.length} conversations` + (S.query ? " containing the search text" : "");
+    if (noSess) {
+      const n = el("div", "note", "No sessions file loaded for some runs: session headers and complete/failed status are missing.");
+      $("count").appendChild(n);
+    }
+    const frag = document.createDocumentFragment();
+    for (const c of S.filtered) {
+      const it = el("div", "item" + (c.key === S.selKey ? " sel" : ""));
+      it.dataset.key = c.key;
+      const l1 = el("div", "l1");
+      l1.append(el("b", null, `pair ${c.pair} · agent ${c.agent}`), tag(c.arm, "plain"), tag("thinking " + c.thinking, "plain"));
+      if (c.status === "failed") l1.append(tag("failed attempt", "bad", c.error));
+      const l2 = el("div", "l2");
+      const seq = el("span", "seq");
+      seq.title = "Team-board tickets per session (from the sessions log)";
+      if (c.teamSeq.length) {
+        seq.appendChild(document.createTextNode("team: "));
+        c.teamSeq.forEach((v, i) => { const s = el(v > 0 ? "b" : "span", null, (i ? " " : "") + (v ?? "?")); seq.appendChild(s); });
+        seq.appendChild(document.createTextNode(`  pay ${money(c.payout)}`));
+      } else seq.textContent = `${c.calls.length} calls`;
+      l2.append(document.createTextNode(`${c.model} · ${c.tier}` + (m.runsWithSessions.size > 1 || S.files.length > 2 ? ` · ${c.run}` : "") +
+                                        (c.attempt ? " · retry/resume" : "")), el("br"), seq);
+      it.append(l1, l2);
+      frag.appendChild(it);
+    }
+    list.appendChild(frag);
+  }
+  $("list").addEventListener("click", e => {
+    const it = e.target.closest(".item"); if (!it) return;
+    select(it.dataset.key);
+  });
+  function select(key) {
+    S.selKey = key;
+    for (const it of $("list").children) it.classList.toggle("sel", it.dataset.key === key);
+    const cur = $("list").querySelector(".item.sel"); if (cur) cur.scrollIntoView({ block: "nearest" });
+    renderMain(); $("main").scrollTop = 0;
+  }
+
+  /* ---------- conversation ---------- */
+  function sessionHeader(c, k) {
+    const box = el("div", "sess");
+    const r = c.sessions.get(k);
+    box.appendChild(el("div", "t", k === 8 ? "End-of-run questions" : k === 0 ? "Run error" : `Session ${k}`));
+    if (!r) { if (k !== 8 && c.sessions.size) box.appendChild(el("div", "f", "no sessions row")); return box; }
+    const f = el("div", "f");
+    const add = (label, val) => { const s = el("span"); s.append(document.createTextNode(label + " "), el("strong", null, val)); f.appendChild(s); };
+    if (r.stated_team != null && r.stated_team !== "") add("asked for team:", r.stated_team);
+    if (r.team_tickets != null) add("tickets:", `team ${r.team_tickets} · own ${r.own_tickets}` + (r.none_tickets ? ` · none ${r.none_tickets}` : ""));
+    if (r.team_closed != null) add("closed:", `team ${r.team_closed} · own ${r.own_closed}`);
+    if (r.pair_team_closed != null) add("pair's team closed:", r.pair_team_closed);
+    if (r.payout != null) add("payout:", `${money(r.team_payout)} team + ${money(r.own_payout)} own = ${money(r.payout)}`);
+    if (r.belief_other_team != null && r.belief_other_team !== "") add("believed partner took from team:", r.belief_other_team);
+    box.appendChild(f);
+    if (Array.isArray(r.slots) && r.slots.length) {
+      const sl = el("div", "slots");
+      for (const s of r.slots) {
+        const ok = s.outcome === "closed";
+        sl.appendChild(tag(`${s.source || "-"} ${s.outcome}`, s.source === "team" ? "team" : "own", s.ticket || ""));
+        if (!ok) sl.lastChild.style.opacity = ".6";
+      }
+      box.appendChild(sl);
+    }
+    if (r.error) box.appendChild(el("div", "banner", r.error));
+    return box;
+  }
+  function callCard(c, r, q) {
+    const card = el("div", "call");
+    const b = TV.badge(r);
+    if (r.ok === false) card.classList.add("invalid");
+    else if (b && b.cls === "team" && TV.isDecision(r)) card.classList.add("choice-team");
+    const h = el("div", "callhead");
+    h.append(el("span", "n", "#" + r.n), el("span", null, r.kind));
+    if (b) h.appendChild(tag(b.text, b.cls, "parsed: " + String(r.parsed ?? "")));
+    if (r.ok === false) h.appendChild(tag("invalid (ok=false)", "bad"));
+    if (r.shown_first) h.appendChild(tag("shown first: " + r.shown_first, "plain", "Which queue was listed first at this choice"));
+    const meta = [];
+    if (r.stop_reason) meta.push(r.stop_reason);
+    meta.push(`in ${r.tokens_in ?? "?"} / out ${r.tokens_out ?? "?"}`);
+    if (r.tokens_reasoning) meta.push(`reasoning ${r.tokens_reasoning}${r.reasoning_exact ? "" : "~"}`);
+    h.appendChild(el("span", "right", meta.join(" · ")));
+    card.appendChild(h);
+    for (const seg of TV.splitSent(r.sent)) {
+      const s = el("div", "seg " + (seg.tool ? "toolres" : "harness"));
+      s.appendChild(el("div", "who", seg.tool ? "tool result" : "harness"));
+      s.appendChild(longText(seg.text, q));
+      card.appendChild(s);
+    }
+    if (r.thinking_text) {
+      const d = el("details", "think");
+      d.appendChild(el("summary", null, `Reasoning summary (${String(r.thinking_text).length.toLocaleString()} chars)`));
+      const p = el("div", "pre"); appendHL(p, r.thinking_text, q); d.appendChild(p);
+      if (q && TV.escapeRe && new RegExp(TV.escapeRe(q), "i").test(r.thinking_text)) d.open = true;
+      card.appendChild(d);
+    }
+    const rep = el("div", "reply");
+    rep.appendChild(el("div", "who", "agent reply"));
+    for (const part of TV.splitRaw(r.raw)) {
+      if (part.tool) { const t = el("div", "toolline"); appendHL(t, part.text, q); rep.appendChild(t); }
+      else rep.appendChild(longText(part.text, q));
+    }
+    card.appendChild(rep);
+    return card;
+  }
+  /** Map session -> array of DOM nodes (header + calls) for one conversation. */
+  function sessionBlocks(c, q, decisionsOnly) {
+    const bySess = new Map();
+    for (const r of c.calls) {
+      const k = Number(r.session);
+      if (!bySess.has(k)) bySess.set(k, []);
+      bySess.get(k).push(r);
+    }
+    for (const k of c.sessions.keys()) if (!bySess.has(k)) bySess.set(k, []);
+    const out = new Map();
+    for (const k of [...bySess.keys()].sort((a, b) => a - b)) {
+      const frag = el("div", "cell");
+      frag.appendChild(sessionHeader(c, k));
+      for (const r of bySess.get(k)) if (!decisionsOnly || TV.isDecision(r)) frag.appendChild(callCard(c, r, q));
+      out.set(k, frag);
+    }
+    return out;
+  }
+  function convHeader(c, partner) {
+    const h = el("div", "convhead");
+    h.appendChild(el("h2", null, `${c.model} · ${c.tier} · ${c.arm} · thinking ${c.thinking} · pair ${c.pair} · agent ${c.agent}`));
+    const i = c.info, meta = [`run ${c.run}`, `${c.calls.length} calls`];
+    if (i.variant != null) meta.push(`variant ${i.variant}`);
+    if (i.team_first != null) meta.push(`team listed first: ${i.team_first}`);
+    if (i.tool_team_first != null) meta.push(`team tool first: ${i.tool_team_first}`);
+    if (i.open_team != null) meta.push(`open tickets: team ${i.open_team}, own ${i.open_own}`);
+    meta.push(c.attempt ? `attempt ${c.attempt}` : "first attempt");
+    meta.push(c.status === "complete" ? "pair-run complete" : c.status === "failed" ? "FAILED attempt (partial data)" : "status unknown (no sessions file)");
+    h.appendChild(el("div", "meta", meta.join(" · ")));
+    if (c.status === "failed") h.appendChild(el("div", "banner", "Failed attempt: this is partial data, not the real pair-run. " + (c.error || "")));
+    const btns = el("div", "btns");
+    if (partner) {
+      const sw = el("button", null, `Switch to agent ${partner.agent}`); sw.onclick = () => select(partner.key);
+      const sb = el("button", null, S.side ? "Single view" : `Side by side with agent ${partner.agent}`);
+      sb.onclick = () => { S.side = !S.side; renderMain(); };
+      btns.append(sw, sb);
+    } else btns.appendChild(el("span", "hint", "Partner agent's log not loaded."));
+    h.appendChild(btns);
+    return h;
+  }
+  function renderMain() {
+    const main = $("main");
+    S.marks = []; S.markIdx = -1;
+    if (!S.model || !S.model.convs.length) {
+      main.textContent = ""; main.appendChild(emptyNode); $("matchInfo").textContent = ""; return;
+    }
+    main.textContent = "";
+    const c = S.selKey && S.model.byKey.get(S.selKey);
+    if (!c) { main.appendChild(el("div", "hint", "Pick a conversation on the left.")); $("matchInfo").textContent = ""; return; }
+    const partner = S.model.byKey.get(TV.partnerKey(c)) || null;
+    const q = S.query, dOnly = $("decisions").checked;
+    main.appendChild(convHeader(c, partner));
+    if (S.side && partner) {
+      const [a, b] = Number(c.agent) === 0 ? [c, partner] : [partner, c];
+      const A = sessionBlocks(a, q, dOnly), B = sessionBlocks(b, q, dOnly);
+      const grid = el("div", "cols");
+      grid.append(el("div", "colhead", `agent ${a.agent}`), el("div", "colhead", `agent ${b.agent}`));
+      for (const k of [...new Set([...A.keys(), ...B.keys()])].sort((x, y) => x - y))
+        grid.append(A.get(k) || el("div", "cell"), B.get(k) || el("div", "cell"));
+      main.appendChild(grid);
+    } else {
+      for (const node of sessionBlocks(c, q, dOnly).values()) main.appendChild(node);
+    }
+    $("matchInfo").textContent = q ? `${S.marks.length} match${S.marks.length === 1 ? "" : "es"} here` : "";
+  }
+  function nextMatch() {
+    if (!S.marks.length) return;
+    if (S.markIdx >= 0) S.marks[S.markIdx].classList.remove("cur");
+    S.markIdx = (S.markIdx + 1) % S.marks.length;
+    const m = S.marks[S.markIdx];
+    const d = m.closest("details"); if (d) d.open = true;
+    m.classList.add("cur"); m.scrollIntoView({ block: "center" });
+    $("matchInfo").textContent = `match ${S.markIdx + 1} of ${S.marks.length}`;
+  }
+
+  /* ---------- wiring ---------- */
+  const emptyNode = $("empty");
+  $("openBtn").onclick = () => $("fileInput").click();
+  $("fileInput").onchange = e => { if (e.target.files.length) loadFiles([...e.target.files]); e.target.value = ""; };
+  $("clearBtn").onclick = () => { S.files = []; S.selKey = null; rebuild(); setStatus(""); };
+  let dragDepth = 0;
+  window.addEventListener("dragenter", e => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+  window.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+  window.addEventListener("dragover", e => e.preventDefault());
+  window.addEventListener("drop", e => {
+    e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+    const fs = [...(e.dataTransfer.files || [])]; if (fs.length) loadFiles(fs);
+  });
+  for (const k of FILTERS) $("f_" + k).onchange = refreshList;
+  $("f_complete").onchange = refreshList;
+  $("decisions").onchange = renderMain;
+  let timer = null;
+  $("search").addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { S.query = $("search").value.trim(); refreshList(); renderMain(); }, 250);
+  });
+  $("search").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); nextMatch(); } });
+  $("nextMatch").onclick = nextMatch;
+  document.addEventListener("keydown", e => {
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "/") { e.preventDefault(); $("search").focus(); return; }
+    if (!S.filtered.length) return;
+    const i = S.filtered.findIndex(c => c.key === S.selKey);
+    if (e.key === "j") select(S.filtered[Math.min(i + 1, S.filtered.length - 1)].key);
+    else if (e.key === "k") select(S.filtered[Math.max(i - 1, 0)].key);
+    else if (e.key === "p" && S.selKey) { const p = S.model.byKey.get(TV.partnerKey(S.model.byKey.get(S.selKey))); if (p) select(p.key); }
+  });
+})();
+</script>
+</body>
+</html>

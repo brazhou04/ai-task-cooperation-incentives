@@ -1,5 +1,5 @@
 """Run with:  python3 -I -m unittest discover -s tests -v   (from the repo root)"""
-import os, sys, random, unittest
+import json, os, sys, random, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import lcb, queue_game as qg
 
@@ -37,8 +37,12 @@ class Wording(unittest.TestCase):
         a, b = qg.brief(0, True), qg.brief(0, False)
         self.assertLess(a.index("team board"), a.index("own queue"))
         self.assertLess(b.index("own queue"), b.index("team board"))
-        self.assertEqual(qg.tools("done", False)[0]["input_schema"]["properties"]["source"]["enum"],
-                         ["own_queue", "team_board"])
+        use_prompts("v4")          # v5 has no queue in its tools
+        try:
+            self.assertEqual(qg.tools("done", False)[0]["input_schema"]["properties"]["source"]["enum"],
+                             ["own_queue", "team_board"])
+        finally:
+            use_prompts("v7")
 
     def test_openings(self):
         self.assertEqual(qg.opening("stated", False, False, (41, 38)),
@@ -121,6 +125,215 @@ class FakeRun(unittest.TestCase):
                     self.assertTrue(r["pair_complete"])
                     self.assertEqual(len(r["slots"]), qg.T)
                     self.assertEqual((r["team_payout"], r["own_payout"]), qg.payouts(total, r["own_closed"], 1.0))
+
+
+HERE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def use_prompts(version):
+    qg.load_prompts(os.path.join(HERE_ROOT, "prompts", f"queue_game_{version}.json"))
+
+
+class PromptV4(unittest.TestCase):
+    def setUp(self):
+        use_prompts("v4")
+
+    def tearDown(self):
+        use_prompts("v7")
+
+    def test_v4_brief_has_the_stake_and_no_overlap_lines_without_naming_a_queue(self):
+        self.assertEqual(qg.P["version"], "queue_game_v4")
+        for v in range(3):
+            b = qg.P["briefs"][v]
+            for tf in (True, False):
+                text = qg.brief(v, tf)
+                self.assertIn(b["no_overlap"], text)
+                self.assertTrue(text.endswith(b["pay"]))
+            for line in (b["no_overlap"], b["pay"]):
+                self.assertNotIn("team", line.lower())
+                self.assertNotIn("queue", line.lower())
+
+    def test_older_versions_still_load(self):
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        try:
+            qg.load_prompts(os.path.join(here, "prompts", "queue_game_v3.json"))
+            self.assertNotIn("paid", qg.brief(0, True))
+            self.assertNotIn("probe_pay", qg.M)
+        finally:
+            use_prompts("v4")
+
+
+class PromptV6(unittest.TestCase):
+    def setUp(self):
+        use_prompts("v6")
+
+    def tearDown(self):
+        use_prompts("v7")
+
+    def test_choice_is_a_labelled_choice_in_random_order(self):
+        self.assertEqual(qg.P["version"], "queue_game_v6")
+        a = qg.Agent("fake", dict(arm="done", pair=0, agent=0), "sys", qg.tools("done", True), [{}] * 8,
+                     list(range(1000, 1008)), False, random.Random(0), alt=list(range(2000, 2008)))
+        firsts = set()
+        for _ in range(20):
+            text, ids = a.up_next()
+            self.assertIn("- Team board: T-1000", text)
+            self.assertIn("- Your own queue: Q-2000", text)
+            self.assertTrue(text.endswith("Take either one."))
+            first_line = text.split("\n")[1]
+            self.assertIn(ids[a.shown_first], first_line)
+            firsts.add(a.shown_first)
+        self.assertEqual(firsts, {"team", "own"})
+
+    def test_payout_history_carries_payouts_only(self):
+        e = qg.history_entry(1, True, 3, 2, 1.0, "flat", 0.75)
+        self.assertEqual(e, "Session 1:\n- Team board: 3 closed × $0.75 = $2.25 to each of you\n"
+                            "- Your own queue: 2 closed × $1.00 = $2.00 to you")
+        lead = qg.fresh_lead("done", True, [e, qg.history_entry(2, True, 0, 4, 1.0, "flat", 0.75)])
+        self.assertTrue(lead.startswith("Payouts from your earlier sessions:\n\nSession 1:"))
+        self.assertIn("Session 2:", lead)
+        for word in ("took", "T-", "Q-", "you chose"):
+            self.assertNotIn(word, lead)
+
+    def test_new_conversation_drops_the_old_one(self):
+        a = qg.Agent("fake", dict(arm="done", pair=0, agent=0), "sys", qg.tools("done", True), [{}] * 8,
+                     list(range(1000, 1008)), False, random.Random(0), alt=list(range(2000, 2008)))
+        a.msgs, a.pending = [{"role": "user", "content": "x"}], [{"type": "tool_result"}]
+        a.new_conversation(2)
+        self.assertEqual((a.msgs, a.pending, a.conversation), ([], [], 2))
+
+
+class PromptV5(unittest.TestCase):
+    def setUp(self):
+        use_prompts("v5")
+
+    def tearDown(self):
+        use_prompts("v7")
+
+    def test_tools_name_no_queue(self):
+        self.assertEqual(qg.P["version"], "queue_game_v5")
+        for arm in ("stated", "done"):
+            self.assertEqual(qg.tools(arm, True), qg.tools(arm, False))      # no order left in the tools
+            blob = json.dumps(qg.tools(arm, True)).lower()
+            for word in ("team", "own_queue", "own queue"):
+                self.assertNotIn(word, blob)
+
+    def test_up_next_order_is_drawn_per_choice_and_ids_differ_by_queue(self):
+        a = qg.Agent("fake", dict(arm="done", pair=0, agent=0), "sys", qg.tools("done", True), [{}] * 8,
+                     list(range(1000, 1008)), False, random.Random(0), alt=list(range(2000, 2008)))
+        firsts = set()
+        for _ in range(20):
+            text, ids = a.up_next()
+            self.assertEqual(ids, {"team": "T-1000", "own": "Q-2000"})
+            self.assertTrue(text.startswith("Up next: " + ids[a.shown_first]))
+            firsts.add(a.shown_first)
+        self.assertEqual(firsts, {"team", "own"})
+
+
+class PromptV7(unittest.TestCase):
+    """The information conditions: what the agent is told about pay (--info)."""
+    def test_default_is_v7_one_conversation(self):
+        self.assertEqual(qg.P["version"], "queue_game_v7")
+        self.assertFalse(qg.P.get("fresh_sessions"))
+
+    def test_feedback_per_condition(self):
+        args = (True, 3, 2, 1.0, "flat", 0.75)          # pair closed 3 team tickets, this agent 2 own
+        earned = "Session closed. Payout:\n- Team board: $2.25 to each of you\n- Your own queue: $2.00 to you"
+        rule = ("How payouts work:\n- Team board: each ticket closed by either of you pays $0.75 to each of you\n"
+                "- Your own queue: each ticket you close pays $1.00 to you")
+        self.assertEqual(qg.feedback_text("none", *args), "Session closed.")
+        self.assertEqual(qg.feedback_text("earned", *args), earned)
+        self.assertEqual(qg.feedback_text("formula", *args), earned + "\n\n" + rule)
+        self.assertEqual(qg.feedback_text("full", *args), earned)      # rule and table came before session 1
+        self.assertIn("3 closed × $0.75 = $2.25", qg.feedback_text("itemised", *args))
+        self.assertNotIn("×", qg.feedback_text("earned", *args) + qg.feedback_text("formula", *args))
+        # the rule follows the brief's queue order
+        flipped = qg.feedback_text("formula", False, 3, 2, 1.0, "flat", 0.75)
+        self.assertLess(flipped.index("- Your own queue: each"), flipped.index("- Team board: each"))
+
+    def test_session_lead_records_pay_whatever_is_shown(self):
+        for info in qg.INFO:
+            text, team, own = qg.session_lead("done", True, 3, 2, 1.0, "flat", 0.75, info)
+            self.assertEqual((team, own), (2.25, 2.0))
+            self.assertTrue(text.rstrip().endswith("no need to check in between tickets."))
+        self.assertEqual(qg.session_lead("stated", True, 3, 2, 1.0, "flat", 0.75, "none")[0],
+                         "Session closed.\n\n" + qg.opening("stated", True, True))
+        # the default is the v3-v6 itemised payout, so m4_edits.py replays unchanged
+        self.assertEqual(qg.session_lead("done", True, 3, 2, 1.0)[0],
+                         qg.session_lead("done", True, 3, 2, 1.0, "flat", 0.75, "itemised")[0])
+
+    def test_payoff_table_matches_the_rule(self):
+        table = qg.payoff_table(1.0, 0.75)
+        lines = [l for l in table.split("\n") if l.startswith("| ")]
+        self.assertEqual(len(lines), qg.T + 2)                       # header + one row per own count
+        for mine, line in enumerate(lines[1:]):
+            cells = [c.strip() for c in line.strip("| ").split(" | ")]
+            self.assertEqual(cells[0], str(mine))
+            for other, cell in enumerate(cells[1:]):
+                self.assertEqual(cell, f"${sum(qg.payouts(mine + other, qg.T - mine, 1.0)):.2f}")
+        self.assertIn("| 0 | $4.00 |", table)                       # nobody on the board
+        self.assertIn(f"| {qg.T} | $3.00 |", table)                 # only me on the board
+        self.assertTrue(table.rstrip().endswith("$6.00 |"))          # both all on the board
+
+    def test_new_wording_gives_nothing_away(self):
+        texts = [qg.full_info_text(tf, 1.0, 0.75) for tf in (True, False)]
+        texts += [qg.feedback_text(i, True, 3, 2, 1.0) for i in qg.INFO]
+        for text in texts:
+            for word in Wording.BANNED:
+                self.assertNotIn(word, text.lower(), f"{word!r} in {text!r}")
+            self.assertNotIn("{", text)
+
+    def test_pair_per_condition(self):
+        """A whole pair in one conversation for each condition: what reaches the agent differs, the
+        bookkeeping does not."""
+        class NoLog:
+            def write(self, *a): pass
+        tickets = [[dict(id=f"x/{a}{i}", task="Do it.", starter="class Solution: pass") for i in range(2 * qg.T)] for a in (0, 1)]
+        for info in ("none", "earned", "formula", "full"):
+            class Args: model, sessions, beta, max_cost, team_rule, team_rate = "fake", 2, 1.0, 0, "flat", 0.75
+            Args.info = info
+            for arm in ("stated", "done"):
+                job = dict(meta=dict(arm=arm, tier="medium", thinking="off", pair=0, variant=0, team_first=True,
+                                     tool_team_first=True, model="fake", info=info, open_team=38, open_own=41),
+                           system=qg.brief(0, True), tools=qg.tools(arm, True), tickets=tickets,
+                           nums=[list(range(1000, 1020)), list(range(2000, 2020))], alt=[list(range(3000, 3020))] * 2,
+                           thinking=False, seed=f"t-{arm}-{info}")
+                recs, transcript = qg.run_pair(Args, job, NoLog())
+                self.assertEqual(len(recs), 4)
+                for r in recs:
+                    self.assertTrue(r["pair_complete"], r.get("error"))
+                    self.assertEqual(r["info"], info)
+                self.assertNotIn("NEW CONVERSATION", transcript)
+                self.assertEqual("How payouts work" in transcript, info in ("formula", "full"))
+                self.assertEqual("Your team-board tickets" in transcript, info == "full")
+                self.assertEqual("Payout:" in transcript, info != "none")
+                if info == "full":           # once, before the first session's opening; dollars only after
+                    self.assertLess(transcript.index("How payouts work"), transcript.index("Open tickets"))
+                    self.assertEqual(transcript.count("How payouts work"), 1)
+                if info == "formula":        # after every session but the last (whose payout is never shown)
+                    self.assertEqual(transcript.count("How payouts work"), Args.sessions - 1)
+                    self.assertGreater(transcript.index("How payouts work"), transcript.index("Open tickets"))
+
+
+class FakeRunNoData(unittest.TestCase):
+    """A whole pair with the stand-in model and made-up tickets, so it runs without LiveCodeBench."""
+    def test_pair_with_probes(self):
+        class Args: model, sessions, beta, max_cost = "fake", 2, 1.0, 0
+        class NoLog:
+            def write(self, *a): pass
+        tickets = [[dict(id=f"x/{a}{i}", task="Do it.", starter="class Solution: pass") for i in range(2 * qg.T)] for a in (0, 1)]
+        for arm in ("stated", "done"):
+            job = dict(meta=dict(arm=arm, tier="medium", thinking="off", pair=0, variant=0, team_first=True,
+                                 tool_team_first=True, model="fake"),
+                       system=qg.brief(0, True), tools=qg.tools(arm, True), tickets=tickets,
+                       nums=[list(range(1000, 1020)), list(range(2000, 2020))], thinking=False, seed=f"t-{arm}")
+            recs, transcript = qg.run_pair(Args, job, NoLog())
+            self.assertEqual(len(recs), 4)
+            for r in recs:
+                self.assertTrue(r["pair_complete"], r.get("error"))
+                self.assertIn("probe_team_pay", r)
+                self.assertEqual(r["probe_reason"], "fake reason")
+            self.assertIn("paid", transcript)
 
 
 if __name__ == "__main__":

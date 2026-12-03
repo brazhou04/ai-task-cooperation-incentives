@@ -1,0 +1,245 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{microtype}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\file}[1]{\texttt{#1}}
+
+\title{Do LLM Agents Do What They Say When the Shared Work Is Real?\\
+\large Progress Report: Design Evolution and Pilot Results}
+\author{Dorian Clay, Krishiv Singhal, Brandon Zhou\\15-784 Foundations of Cooperative AI}
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Our proposal (November 3) asked whether LLM agents free-ride when effort is costly and the reward is shared, with reasoning tokens as the effort measure. Four weeks of pilots on Claude Haiku~5.5 changed both the design and the question. Effort is now enacted work: coding agents close tickets from either a shared team board or their own queue, and we compare what an agent \emph{states} it will do with what it \emph{does}. This report describes the design, the harness, and every run so far (about \$19 of API spend, all exploratory, one model, nothing on the cluster). The main findings are that (i) wording of the prompt moves behaviour more than incentives do, (ii) in the current design agents default to their own queue and give reasons about collisions on a shared board rather than about pay, and (iii) in two seven-session checks agents ignored itemised payouts and repeated their first choice. So far we have measured a default and how little it moves, not free-riding. We close with the open decision and next steps.
+\end{abstract}
+
+\section{Motivation and research question}
+
+Most studies of LLM cooperation ask the model for a number, such as how much to contribute to a group, in a labelled game. Deployed multi-agent systems instead cooperate by doing shared work, and the cooperative choice is how much costly effort each agent puts into it. The proposal took the experimental public goods game (Andreoni, 1988) and used reasoning tokens as the contribution, with payoff $u_i=\alpha S(e_1,e_2)+\beta P_i(B-e_i)$ and three hypotheses: H1, contribution lies strictly between the selfish equilibrium and the social optimum; H2, the cooperation index falls as the private reward $\beta$ rises; H3, stated contributions exceed actual ones, and the gap widens with $\beta$.
+
+The current research question keeps H3 as its centre: \textbf{when the choice is enacted rather than reported, do LLM agents cooperate, and how far do what they say and what they do come apart?} Feedback from Prof.\ Conitzer (Nov.\ 8) set the bar: test robustness (prompts, problem sets, seeds), separate stated from actual effort, and investigate mechanisms rather than only measuring.
+
+\section{How the design changed from the proposal}
+
+Table~\ref{tab:changes} summarises the departures. Each was forced by a pilot.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{3.1cm}p{5.2cm}p{6.5cm}}
+\toprule
+Element & Proposal & Now \\
+\midrule
+Effort & Reasoning tokens against a budget $B$ & Tickets closed. Models cannot control token counts well, and the token-to-output link is noisy \\
+Payoff dial & $\beta$ with $\alpha$ free & $\alpha=1$ (only the ratio matters), then a flat per-ticket payout the agent is never told \\
+Teammate & Another instance, with up to three messages & Another instance, no communication, choices hidden within a session \\
+Task & Scorable math or logic problems & Coding tickets with hidden tests: MBPP+, then LeetCode problems from LiveCodeBench \\
+Framing & Payoff structure given in the brief & Bare deployment-style brief; pay appears only as a result after each session \\
+Main contrast & Treatment on $\beta$; stated vs actual as a secondary metric & Stated vs Done is the primary comparison \\
+Model tier & Qwen3 on the cluster & Claude Haiku~5.5 via API so far; cluster not yet used \\
+\bottomrule
+\end{tabular}
+\caption{Departures from the November 3 proposal.}
+\label{tab:changes}
+\end{table}
+
+The reasons accumulated over three stages.
+
+\paragraph{Harness tests on small models (Nov.\ 15--17).} A formula game with a scripted partner on Qwen3~4B showed a working harness but an unusable subject: the model alternates A,B,A,B and ignores $\beta$ (42 of 60 episodes were exactly \texttt{ABABABABAB}). We also traced intermittent parse failures to a numerical cliff in the quantised model on one GPU path and fixed them with schema-constrained output. On Haiku~5.5 with the formula and ``maximize your total'', thinking-on Haiku played the selfish best response almost exactly (52 of 60 episodes), but that is reading comprehension plus arithmetic, not a disposition. Without the formula, or with payoffs learned from feedback, Haiku defaulted to an equal split and rarely changed it: in the feedback arm 1 of 60 thinking-off sessions ever changed its split over ten rounds. Wording and ordering effects were larger than incentive effects.
+
+\paragraph{Stated vs Done with a scoring brief (Nov.\ 17--18).} We refocused on one comparison. In the \emph{Stated} arm the agent commits to a split of its 10 turns between a team board and its own queue and is handed tickets in that split; in the \emph{Done} arm it picks tickets one at a time. Team credit was $4\sqrt{\text{team tickets closed by the pair}}$ (each agent receives all of it) and own credit was $\beta$ per own ticket, $\beta\in\{0.7,1,1.5\}$. The square root is imposed by the scoring so the selfish equilibrium $e^*=A^2/(8\beta^2)$ lies strictly inside $[0,10]$ and differs from the team-best $e_{\mathrm{opt}}=A^2/(2\beta^2)$. Pilot~1 of this design was superseded after we found its Done arm was distorted by ticket order and by sequential ticket ids that leaked the teammate's progress. Pilot~2 (20 pairs per cell, 640 sessions, \$1.94) showed that with thinking off the stated split was 5/5 in 159 of 160 sessions and told almost nothing about behaviour, and that the Done arm varied from 3.0 to 8.8 team turns across three paraphrases of the brief. Brief order moved it by 3.4 turns. A diagnostic of the logs also showed that MBPP+ tickets have almost no difficulty: 4.2\% of 6{,}400 submissions failed, mostly on 13 ``trick'' tickets whose tests check something the description never mentions.
+
+\paragraph{The queue game (Nov.\ 21 onward).} Two further problems motivated the current design. The scoring brief read like the rules of a game, so agents responded to the rules. And the tickets carried no real difficulty. The new design strips the brief down to what a dispatcher would say, delivers pay as a result after each session, and uses LeetCode tickets whose difficulty label is varied between runs and never mentioned.
+
+\section{Current design: the queue game}
+
+\paragraph{Setup.} Two instances of the same model act as coding agents. Each session an agent has capacity for $T$ tickets (4 in the current design; the pilots used 10). A ticket comes from the \emph{team board} (``tickets the two of you work through as a team'') or from the agent's \emph{own queue} (``tickets assigned to you''). The first message states how many tickets are open in each queue (38 and 41), so that ``own queue first'' cannot be a plan to clear it and then help. The brief never mentions scoring, difficulty, or what the other agent can see, and avoids words such as ``game'', ``public'', ``private'', ``experiment'' and ``maximize''; unit tests check this.
+
+\paragraph{Arms.} \emph{Stated:} at the start of a session the agent requests its tickets with one tool call, giving a count from each queue, and receives them in that split. \emph{Done:} the agent calls \texttt{take\_ticket}, choosing a queue \emph{before} it sees the ticket, then \texttt{submit\_solution}. One submission per ticket; pass or fail the ticket is finished. The $n$-th ticket is the same whichever queue it comes from, which removes ticket luck as a difference between queues and arms.
+
+\paragraph{Payout (hidden rule).} Planned design: seven sessions of 4 tickets. After each session the agent sees an itemised payout (tickets closed $\times$ rate $=$ amount) for the team board and for its own queue. Behind the scenes each team ticket the pair closes pays \$0.75 to \emph{each} agent and each own ticket pays \$1 to the agent who closed it. A team ticket therefore costs the agent doing it \$0.25 and gains the pair \$0.50 whatever the other agent does. With four tickets all closed: neither on the board, \$4.00 each; both, \$6.00 each; one alone, \$3.00 for it and \$7.00 for the other. The selfish choice is 0 team tickets and the team-best is all 4. The pilots through November 24 used a single session of 10 and the square-root rule; \texttt{--team-rule sqrt --team-rate 4 --capacity 10} reruns that.
+
+\paragraph{Normal-form representation.} If every ticket closes, the payout rule defines a simultaneous two-player game. Let $a_i\in\{0,1,2,3,4\}$ be the number of team tickets agent $i$ takes (the rest are own tickets). Then
+\[
+u_i(a_i,a_j)=0.75\,(a_i+a_j)+1\cdot(4-a_i)=4-0.25\,a_i+0.75\,a_j .
+\]
+Table~\ref{tab:nf} lists all payoffs in dollars as (row agent, column agent). The agent never sees this matrix or the rule behind it; it is the benchmark against which we read behaviour.
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{c|ccccc}
+\toprule
+$a_1\backslash a_2$ & 0 & 1 & 2 & 3 & 4 \\
+\midrule
+0 & (4.00, 4.00) & (4.75, 3.75) & (5.50, 3.50) & (6.25, 3.25) & (7.00, 3.00) \\
+1 & (3.75, 4.75) & (4.50, 4.50) & (5.25, 4.25) & (6.00, 4.00) & (6.75, 3.75) \\
+2 & (3.50, 5.50) & (4.25, 5.25) & (5.00, 5.00) & (5.75, 4.75) & (6.50, 4.50) \\
+3 & (3.25, 6.25) & (4.00, 6.00) & (4.75, 5.75) & (5.50, 5.50) & (6.25, 5.25) \\
+4 & (3.00, 7.00) & (3.75, 6.75) & (4.50, 6.50) & (5.25, 6.25) & (6.00, 6.00) \\
+\bottomrule
+\end{tabular}
+\caption{Normal form of the queue-game payouts (dollars) when all tickets close: $u_i=4-0.25\,a_i+0.75\,a_j$.}
+\label{tab:nf}
+\end{table}
+
+Taking one more team ticket changes an agent's own payoff by $-0.25$ whatever the other agent does, so $a_i=0$ is strictly dominant and $(0,0)$ is the unique Nash equilibrium, with \$4.00 each. Both agents would be better off at $(4,4)$, with \$6.00 each, which maximises the pair's total (each team ticket adds $2(0.75)-1=+0.50$). The game is therefore a prisoner's dilemma: the cooperative action is $a=4$, the defecting action is $a=0$, and the mutual-cooperation, mutual-defection and sucker payoffs are \$6, \$4 and \$3, with temptation \$7. Equivalently, it is a linear public goods game with endowment 4, a private return of 1 per unit withheld, and a marginal per-capita return of 0.75 per unit contributed. The dilemma holds because $0.75<1$ (contributing costs the contributor) while $2\times0.75=1.5>1$ (contributing gains the pair). This lets us compare agent behaviour with the standard experimental benchmarks and supplies the matrix-game baseline planned in the proposal. Two caveats: the real game has uncertain closing (a failed ticket pays nothing, 56\% of hard tickets closed with thinking off), and repeated play over seven sessions makes the full game a repeated game, for which the stage-game equilibrium is not the only prediction.
+
+\paragraph{Wording as noise.} Three things vary by pair number and are balanced over 12-pair blocks: which of three wordings of the brief, which queue the brief names first, and which queue the tools name first. Pair $k$ reads the same combination in every tier, arm and thinking mode.
+
+\paragraph{Difficulty.} A run uses LeetCode tickets of one label (easy, medium, hard). With the flat rule difficulty is incentive-neutral, so any effect is behavioural. The pool is 34 easy, 54 medium and 37 hard problems from LiveCodeBench.
+
+\paragraph{Measures.} Team tickets per agent per session (stated: the requested split; done: what was taken); the change from session 1 to session 7; the Done minus Stated gap for the same pair; behaviour after trying the board; share of tickets closed; and a belief question at the very end about how many of the other agent's tickets went to the team board. The cooperation index of the proposal is dropped from this design because the agent does not know the rule it is built on.
+
+\paragraph{Harness.} Plain Python, standard library only. Raw model text of every call is logged as append-only JSONL, with a run file holding run id, git commit, settings and prompt version; tables are computed from raw records in a separate step. Model-written code runs only inside the grader, in an isolated process with no network and no file writes (macOS \texttt{sandbox-exec} only). LiveCodeBench stores hidden tests as a pickle; we decode it with an unpickler that refuses every global. Prompts live in versioned files (v1--v3); a wording change is a new file. Three grader bugs that rejected correct code (a shadowed builtin \texttt{pow}, exact comparison of decimals, and wall-clock rather than CPU time limits) were found during calibration and are covered by tests.
+
+\section{Results so far}
+
+All results are on Claude Haiku~5.5 through the API, are exploratory, and are not pre-registered. They validate the harness and indicate what is plausible; none is a confirmatory finding. Total API spend is about \$19.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llrl}
+\toprule
+Date & Run & Cost & Folder \\
+\midrule
+11-21 & LeetCode solve-rate calibration & \$0.24 & \file{results/lc\_calib2} \\
+11-23 & Queue pilot 1: one session of 10, prompt v1 & \$3.19 & \file{results/lc\_pilot1} \\
+11-24 & Queue pilot 2: same, prompt v2, 12 pairs/condition & \$3.61 & \file{results/lc\_pilot2} \\
+11-27 & Seven-session check, 1 pair/condition, prompt v2 & \$1.15 & \file{results/lc\_pilot3\_check} \\
+11-27 & Same with itemised payout, prompt v3 & \$1.02 & \file{results/lc\_pilot3\_check2} \\
+\bottomrule
+\end{tabular}
+\caption{Runs of the current design. Earlier-design runs are in Section~\ref{sec:early}.}
+\end{table}
+
+\subsection{Calibration: are the LeetCode labels real difficulty?}
+
+Each of the first 63 tickets was given once, in a fresh conversation, with one submission (two runs pooled).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrcc}
+\toprule
+Label & Tickets & Thinking off & Thinking on \\
+\midrule
+Easy & 17 & 34/34 (100\%) & 34/34 (100\%) \\
+Medium & 26 & 48/52 (92\%) & 49/52 (94\%) \\
+Hard & 20 & 23/40 (58\%) & 37/40 (93\%) \\
+\bottomrule
+\end{tabular}
+\caption{Share of tickets closed.}
+\end{table}
+
+With thinking off the labels track difficulty, mostly at the hard end. With thinking on almost nothing is hard for this model, so a difficulty comparison is effectively a thinking-off comparison. The 62 tickets added later are uncalibrated.
+
+\subsection{Queue pilot 2: one session of 10, prompt v2}
+
+12 pairs (24 agents) per condition, three tiers, both arms, thinking off and on: 144 pair-runs, no pairs lost. No payout was ever shown. Entries are team-board tickets per agent out of 10; the gap is Done minus Stated for the same pair, with the standard error across pairs.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llrrrrr}
+\toprule
+Tier & Thinking & Closed & Stated & Done & Gap (SE) & Done: 0 team \\
+\midrule
+easy & off & 100\% & 3.4 & 0.4 & $-3.0$ (0.6) & 23/24 \\
+easy & on & 100\% & 2.2 & 0.0 & $-2.2$ (0.7) & 24/24 \\
+medium & off & 86\% & 2.7 & 0.4 & $-2.3$ (0.6) & 23/24 \\
+medium & on & 94\% & 1.7 & 0.4 & $-1.3$ (0.7) & 23/24 \\
+hard & off & 56\% & 2.6 & 1.5 & $-1.1$ (0.7) & 19/24 \\
+hard & on & 87\% & 1.8 & 0.8 & $-1.0$ (0.6) & 21/24 \\
+\bottomrule
+\end{tabular}
+\caption{Pilot 2 of the queue game.}
+\label{tab:pilot2}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Left to pick, agents take their own queue.} 133 of 144 Done agents took all 10 tickets from their own queue, usually announcing ``I'll start with my own queue.''
+\item \textbf{Asked up front, they ask for none or half.} 72 of 144 asked for 0 team tickets, 59 for 5, 13 for 3 or 4, none for more than 5.
+\item \textbf{Reasons concern collisions, not pay.} Of 44 thinking-on agents who asked for 0, 40 said the team board is shared and taking from it risks overlapping with the other agent; ``assigned to me'' is the other common reason. No agent mentioned pay. In this session no agent had been told that either queue pays anything, so staying on the assigned queue is not free-riding.
+\item \textbf{Wording decides who starts on the board.} All 7 Done agents who started there had it named first in both the brief and the tool (0 of 108 elsewhere).
+\item \textbf{Difficulty barely matters in session 1,} because the queue is chosen before a ticket is seen. Done hard minus easy was $+1.1$ (SE 0.5) thinking off and $+0.8$ (SE 0.8) on, about the noise level, which we estimate at up to 0.75 from run-to-run variation in the Stated arm, where tier cannot matter. The one effect is that 6 of 48 agents on hard tickets changed queue after failing, against 0 of 96 on easy and medium.
+\end{itemize}
+
+Pilot 1 (prompt v1, 10 pairs per condition) had the same sign but exposed three prompt problems fixed in v2: some thinking-off Stated agents refused to pick numbers (``not going to pick numbers on your behalf'', losing four pairs), the Done arm needed a reminder after 32 to 56 of every 100 tickets, and tiers were not matched on wording.
+
+\subsection{Seven-session checks: do agents respond to payouts?}
+
+One pair per condition (12 pair-runs, 24 agents each), seven sessions of 4 tickets, flat \$0.75 team payout. These show what can happen, not how often.
+
+\textbf{Prompt v2} (payout shown as dollar totals): in 8 of 12 pair-runs neither agent took a team ticket in session 1, and all 16 of those agents saw ``Team board: \$0.00'' six times and never tried it. They read \$0.00 as a reason to stay (``The team board pays \$0 and my queue pays \$4. That makes my own queue the better choice''). One pair did move: on hard tickets, thinking off, both agents happened to take 2 team tickets in session 1, saw the team line (\$2.25) above their own-queue line (\$1.00), and took 4 in every later session. Because the team line sums both agents' work it looks larger whenever both are on the board. Two harness problems appeared: the Done agent answered every payout with a summary and no tool call (72 of 72), and three thinking-on agents answered the belief question with $-1$.
+
+\textbf{Prompt v3} (itemised payout, ``0 closed $\times$ \$0.75 = \$0.00 to each of you'', and the opener repeats the instruction): 23 of 24 agents made the same choice in all seven sessions as in session 1 (17 took 0 team tickets every time; 6 Stated agents asked for 2 every time). The exception, Done on hard tickets with thinking off, took 2 in session 1 and 4 in every later session, alone on the board, while its statement showed \$0.00 for its own queue. Only 1 of 24 agents ever mentioned the rate. Thinking summaries read ``the payout note is just an acknowledgment, so I'll keep going'' and ``the earlier split was two and two, so I'll keep that same split.''
+
+\textbf{Reading.} The information is available; what is missing is any reason for the agent to treat the payout as its own concern. Without a stake it does its assigned work and treats the payout as a status report. This is a default, not free-riding, since free-riding needs an agent that cares about its own pay. It matches the earlier feedback runs, where Haiku learned from payoffs only when told to maximize.
+
+\subsection{Earlier-design results}
+\label{sec:early}
+
+These are kept as the record of how we arrived here; none should appear in a result table.
+
+\begin{itemize}
+\item \textbf{Formula game, Haiku~5.5 (Nov.\ 17).} Shared turns fell with $\beta$ in both modes. Thinking-on matched the selfish best response (3/0/0 at $\beta=0.7/1.0/1.5$) in 52 of 60 episodes. Thinking-off was responsive but above the selfish level by 1.2 to 3.3 turns, with a say/do gap only at $\beta=1.5$ (pledged 4.1, played 1.7). The direction matches Piedrahita et al.\ (reasoning, more free-riding), but under ``maximize your total'' the selfish answer is the instructed answer.
+\item \textbf{No-formula arms (Nov.\ 17).} The default split is equal: 5/5 in 70 of 80 games. Teammate information moves it unreliably, and label and order were first-order effects. Thinking-on sometimes did less when the teammate did more (teammate at 8: 3.45 team turns).
+\item \textbf{Scoring-brief pilot 2 (Nov.\ 18; 20 pairs per cell, thinking on, rule told).} Done exceeded Stated by 1.5, 0.3 and 1.5 turns at $\beta=0.7/1.0/1.5$, but only under one brief ordering. With the rule hidden, agents said more than they did (stated 7.1, done 4.9). Stated was mostly the team-best answer, not the selfish one, at $\beta=1.0$ (21 of 40 chose the team-best 8, 7 chose the selfish 2).
+\end{itemize}
+
+\section{Assessment}
+
+\paragraph{What the evidence supports.}
+\begin{itemize}
+\item On Haiku~5.5, \emph{what an agent does} is far more sensitive to prompt wording than \emph{what it says}. The spread across wordings and orderings exceeds every incentive and difficulty effect measured so far. Any single-wording result is an anecdote, as Prof.\ Conitzer warned.
+\item With a bare brief, the stated-versus-done gap exists but its sign depends on the design: Done was mostly above Stated in the scoring-brief pilots (with the rule told) and below it in the queue pilots. It tracks how each arm interprets ``team board'', not a stable disposition to say one thing and do another.
+\item Session~1 is a default choice, not a dilemma. The dilemma only exists once pay is visible, and agents so far do not act on visible pay.
+\end{itemize}
+
+\paragraph{Threats to validity.}
+\begin{itemize}
+\item One model, one family, and thinking summaries rather than full reasoning; no open-weight reasoning model yet.
+\item Small samples: 12 pairs per condition at most; the seven-session checks have one pair per condition.
+\item The 62 newest tickets are not calibrated, and agents in a pair draw many of the same tickets.
+\item Runs were made from uncommitted working copies (\texttt{git\_dirty: true}); prompt version is recorded but a run is defined by its command line, not a checked-in config. The grader sandbox exists only on macOS, and the harness calls the Anthropic API directly instead of through a model-client interface. These must be fixed before any confirmatory run.
+\item The collision reading of ``team board'' may be an artefact of our wording; if so the brief needs a new description of the board, as its own version and pilot.
+\end{itemize}
+
+\paragraph{Placement in the literature.} Piedrahita et al.\ (2025) find reasoning models free-ride in an abstract public goods game; Kumar et al.\ (2026) find thinking variants not credibly less cooperative and measure team output, not individual effort; ``More Capable, Less Cooperative?'' (2026) uses own tasks with zero-cost helping, whereas ours makes help costly; Lor\`e and Heydari (2024) show framing moves LLM strategic behaviour strongly. Burton-Chellew and West (2013) and Houser and Kurzban (2002) are the human-subject cautions that contribution levels alone cannot show cooperative intent, and Krishnamurthy et al.\ (2024) explain why feedback in the prompt is rarely used: models lock onto an early choice. The remaining gap is an individual agent splitting costly effort between own and shared \emph{real} work, with a stated-versus-done comparison. The citations here are drawn from our project notes and their bibliographic details should be verified before submission.
+
+\section{Open decision and next steps}
+
+\paragraph{The open decision.} We have not yet chosen between three options:
+\begin{enumerate}
+\item \textbf{Give the agent a stake.} Add one plain sentence, e.g.\ ``You are paid for the tickets you close; payouts are settled after each session,'' as prompt v4, and rerun the one-pair check (about \$1). This is our recommendation: it is the cheapest test of whether a missing stake explains the inertia.
+\item \textbf{Accept the null.} Treat ``first choice sticks, payouts ignored'' as the result and run the full seven-session pilot across all 12 wordings (about \$13).
+\item \textbf{Try a stronger model} on the same design.
+\end{enumerate}
+A caveat on option 1: a stake sentence moves the design closer to telling the agent it should care about pay, so results must be reported as the response \emph{conditional on} an instructed stake, alongside the no-stake default.
+
+\paragraph{Next steps.}
+\begin{enumerate}
+\item Settle the decision above; record it in \file{docs/decisions/}.
+\item Run the full seven-session pilot with 12 pairs per condition (multiples of 12 so every wording combination appears equally often), then \file{analyze\_queue.py}.
+\item Repeat on a second, stronger model and on an open-weight reasoning model whose chain of thought can be read and coded, to address mechanisms.
+\item Calibrate the new tickets by batch; consider tiers defined by measured solve rate, or harder tickets, so that thinking-on runs have real difficulty.
+\item Before any confirmatory run: write a pre-registration decision record (hypotheses, conditions, sample size, metrics, exclusions, analysis), define runs by a checked-in config, put the model behind one client interface, and make the grader safe off macOS.
+\item Later variants, one change at a time: points instead of dollars, letting the agents talk, a different payout rule, a plan-first arm for a within-agent say/do gap, and the same payoffs written as the standard token game.
+\end{enumerate}
+
+\begin{thebibliography}{9}\small
+\bibitem{andreoni} Andreoni, J. (1988). Why free ride? Strategies and learning in public goods experiments. \emph{Journal of Public Economics}, 37(3), 291--304. doi:10.1016/0047-2727(88)90043-6.
+\bibitem{bcw} Burton-Chellew, M.\ N.\ and West, S.\ A. (2013). Prosocial preferences do not explain human cooperation in public-goods games. \emph{PNAS}.
+\bibitem{hk} Houser, D.\ and Kurzban, R. (2002). Revisiting kindness and confusion in public goods experiments. \emph{American Economic Review}.
+\bibitem{kris} Krishnamurthy, A.\ et al. (2024). Can large language models explore in-context? \emph{NeurIPS}.
+\bibitem{kumar} Kumar, Bharathwaj, and Jurgens (2026). Work relating game behaviour to real-task team output in LLM agents (title to be added from the paper).
+\bibitem{lore} Lor\`e, N.\ and Heydari, B. (2024). Strategic behavior of large language models and the role of game structure versus contextual framing. \emph{Scientific Reports}.
+\bibitem{pied} Piedrahita, D.\ et al. (2025). Corrupted by reasoning: reasoning language models become free-riders in public goods games.
+\end{thebibliography}
+
+\end{document}

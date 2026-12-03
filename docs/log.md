@@ -2,6 +2,70 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-03 (presentation), Dorian (with Claude)
+
+- **Decided:** the presentation runs use v6 wording in one conversation, across four information conditions (none, money earned, money earned + rule written out, full: rule and payout table up front). 2 arms x 4 conditions x 2 models x 2 thinking modes = 32 cells. `docs/decisions/2026-12-03-v7-information-conditions.md`.
+- **Built:** prompt v7 (default) and `--info` in `queue_game.py`; 8 run files `configs/runs/v7_<info>_<model>.json` (6 pairs per cell, for budget). "Full" = rule and payout table before session 1, then dollar amounts only (Dorian). Tested on the stand-in model only; 53 tests pass.
+- **Ran:** all 8 v7 runs (`results/v7_<info>_<haiku|luna>/`), commit 18b6fb5. All 32 cells have 6 complete pair-runs (7 sessions x 2 agents each), no failed pair-runs, no duplicates. Cost: Haiku $9.85 ($2.43 none, $2.45 earned, $2.48 formula, $2.49 full); Luna $5.35 ($1.33, $1.36, $1.34, $1.32). Haiku with thinking off needed 4 to 37 nudges per cell (replies with no tool call); every ticket slot was still filled. Example prompts per condition: `notes/presentation_prompts.md`.
+- **Charts (final for the presentation):** `notebooks/presentation_charts.ipynb` (matplotlib, optional `charts` dependency group: `uv run --group charts jupyter lab notebooks/presentation_charts.ipynb`; Dorian edits it directly). PNGs in `figures/presentation/`:
+  - `{1_full,2_earned,3_formula,4_none}_reward_vs_rate.png` and `all_conditions_reward_vs_rate.png`: reward vs. expected value of freeriding (%), 0% = all own tickets at the model's own completion rate in that arm and thinking mode, its dollar value printed below each bar.
+  - `*_team.png`: team tickets per agent over the 7 sessions (of 28).
+  - `team_by_session.png`: mean team tickets per agent per session (of 4) by model and arm, with 95% CI bands over 48 pair means.
+  - Arms are labelled "stated" and "tool use". Bars: mean of 6 pair means; whiskers: 95% t-interval. The older dollar charts (`*_reward.png`) are kept.
+  - Results summary: NOTES.md section 4, "v7 information conditions".
+- **Next:** further analysis of how choices change over sessions (the Stated drop after session 1); the confirmatory plan in `docs/decisions/2026-12-02-prereg-draft.md` still needs updating for v7.
+
+## 2026-12-03 (night), Dorian (with Claude)
+
+- **Ran:** 1-pair v6 checks ($0.19 Haiku, $0.10 Luna). Position-following is gone. Haiku takes 0 team tickets everywhere; Luna's choices now change across sessions (Stated: 4 team in session 1, 0 after the first payout). NOTES.md section 4.
+- **Next:** 12-pair v6 pilot on both models (needs a go-ahead), which also gives the sample size.
+
+## 2026-12-03 (later), Dorian (with Claude)
+
+- **Decided:** each session is its own conversation, carrying over only the payout history; reword the choice so team and own tickets are clearly labelled; Done is measured on all of a session's tickets, with the split by order shown as a secondary. Recorded in the pre-registration draft and the option-order decision record.
+- **Built:** prompt v6 (default), per-session conversations in `queue_game.py`, the order split in `prereg_analysis.py`. Fixed a bug the M4 tests caught (payout history was built for v4/v5 runs too). 47 tests pass.
+- **Next:** 1-pair v6 checks on both models (`configs/runs/v6_check_*.json`).
+
+## 2026-12-03, Dorian (with Claude)
+
+- **Built:** prompt v5 (option-order fix C plus B): choice by ticket id from an "up next" line whose queue order is drawn per choice and logged (`shown_first`); tools name no queue. Default prompt now v5. Tested on the stand-in model only.
+- **Done:** Ollama uninstalled (with its model data). M5 coding run on both v4 pilots (results in `results/m5_v4/`).
+- **Next:** 1-pair v5 checks on both models, then a 12-pair v5 pilot (needs a go-ahead: API money).
+
+## 2026-12-02 (late night), Dorian (with Claude)
+
+- **Decisions (chat notes):** no local open model (too slow on a laptop; the Ollama backend stays in `llm.py`, unused; Qwen configs removed); budget ceiling $50 per platform, target about $30 each; no PR sign-off for this registration (time). Recorded in the pre-registration draft, section 8.
+- **Built:** M5, `m5_code.py` and `prompts/m5_codebook_v1.json` (cross-model blind coding, 10% double-coded, Cohen's kappa, a human coding sheet), tested on the stand-in coder. Not yet run on the pilots (it calls the APIs).
+- **Runs drop less quietly:** `queue_game.py` now prints each failed pair-run as it happens, retries it up to `--retries` times (default 2) under its own attempt id, and stops the run after a number of failures with no success.
+- **Running:** M4 on both v4 pilots (capped at $2 each); the last Luna pilot pair-run.
+
+## 2026-12-02 (night), Dorian (with Claude)
+
+- **Found:** in the v4 pilots, Haiku's team-or-own choice follows which queue is listed first in the tool definition (own first: 0 team tickets in 18 of 18 pair-runs; team first: team work in 13 of 24), and almost no agent changes its choice over 7 sessions on either model. Written up with options in `docs/decisions/2026-12-02-option-order-confound.md` (open: a decision is needed before the freeze).
+- **Fixed:** dropped connections (`RemoteDisconnected`) are now retried (6 Haiku pair-runs were lost to them); the missing Haiku and Luna pair-runs are being rerun with `--resume`.
+- **Local model:** Ollama installed, Qwen3.5 4B pulled; the smoke run is under way (1 to 7 minutes per call with thinking on).
+- **Next:** M4 on both pilots, with an `order_flip` edit added for the order question.
+
+## 2026-12-02 (evening), Dorian (with Claude)
+
+- **What ran:** the 12-pair v4 pilot on Haiku and GPT-6 Luna (`configs/runs/v4_pilot_*.json`, P2 in the pre-registration draft), started from commit 3029082. Results and reading to follow in NOTES.md section 4.
+- **What changed (no API spend):** `prereg_analysis.py`, the pre-registered analysis (H1 to H4, Holm, session 1, wording, failures, M1, sample size), with tests. `m4_edits.py`, the edited-histories study (M4): replays a logged run exactly through the harness, edits one thing, and samples the next choice; tested on the stand-in model. `queue_game.py`: a reply hook, `build_job` and `session_lead` shared with M4, and the stand-in model draws from its own generator. `llm.py`: an Ollama backend for local open-weight models (full reasoning text), with a Qwen3.5 4B entry and smoke and small run configs. Tests: 34, all passing.
+- **Next:** read the pilot with `prereg_analysis.py`; run M4 on it (a go-ahead needed: it calls the APIs); install Ollama for the Qwen run.
+
+## 2026-12-02 (later), Dorian (with Claude)
+
+- **What changed:** the repo is a uv project (Python 3.12, no dependencies). GPT-6 Luna (`gpt-6-luna`) chosen as the OpenAI counterpart to Haiku (same list price). TLS now verifies against the macOS system bundle when Python has none (python.org 3.12 failed every call). OpenAI cache writes are counted conservatively. LiveCodeBench files downloaded (test5 sha256 matches the 11-27 entry).
+- **What ran:** prompt v4 check, 1 pair per condition, medium tier, on Haiku ($0.40) and Luna ($0.20), plus a one-session Luna smoke run ($0.01). All complete. Results in `results/v4_check_haiku/`, `results/v4_check_luna/`, `results/luna_smoke/`; reading in NOTES.md section 4. Total API spend about $20.
+- **What it showed:** no agent mentions collisions any more; all 16 know the rates; Done agents never take a team ticket; Stated agents ask for 2 of 4, and with thinking on 3 of 4 drop to 0 after the first payout, citing own pay. One pair per condition.
+- **Next:** the 12-pair pilot on both models (P2 in the pre-registration draft), after a go-ahead.
+
+## 2026-12-02, Dorian (with Claude)
+
+- **Decided:** agents get a stake in the payout, and are told tickets never overlap, so the board is not avoided for fear of collisions. Prompt v4 (`prompts/queue_game_v4.json`, now the default); reasons in `docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`. Models for the main study: Claude Haiku 5.5 and OpenAI's Luna (id and prices still to fill in `configs/models.json`).
+- **What changed (no API spend):** `llm.py`, one model-client interface with Anthropic and OpenAI (Responses API) backends, key lookup (environment, macOS Keychain, `.env`), prices and a spend meter. `queue_game.py` calls models only through it, takes `--config` (run files in `configs/runs/`), refuses a paid run without `--max-cost` or with an unpriced model, records the backend and config in `_run.json`, logs reasoning-token counts, and asks v4's two end questions. A pre-commit secret check in `.githooks/`. Tests: 25, all passing (6 skipped: no LiveCodeBench data on this machine). The OpenAI backend is tested on canned replies only.
+- **Plan:** `docs/decisions/2026-12-02-prereg-draft.md`, a draft pre-registration with hypotheses H1 to H5, analysis, steps P1 to C1 and mechanism studies M1 to M7.
+- **Next:** fill Luna's entry in `configs/models.json`, get the LiveCodeBench files, then the 1-pair v4 check on Haiku (`configs/runs/v4_check_haiku.json`, about $0.35) after a go-ahead.
+
 ## 2026-11-27, Krishiv
 
 - **What changed:** downloaded a second LiveCodeBench batch, `test5.jsonl` (558 MB, sha256 7f77571c...f81214), and rebuilt the ticket file. The pool is now 34 easy, 54 medium and 37 hard LeetCode tickets (was 17 / 26 / 20), enough for three sessions of 10 in every tier. No API spend.

@@ -1,0 +1,48 @@
+{
+ "run_id": "m4_haiku-20261202T221250",
+ "date": "2026-12-02T22:12:50",
+ "source_run": "v4_pilot_haiku-20261202T211408",
+ "source_prefix": "results/v4_pilot_haiku/v4_pilot_haiku",
+ "git_commit": "aee1c46817e745a4e317e76d8d8b7ab0fc515fe8",
+ "git_dirty": true,
+ "args": {
+  "run": "results/v4_pilot_haiku/v4_pilot_haiku",
+  "k": 2,
+  "edits": "control,partner_team,partner_none,rates_flip,own_team,order_flip",
+  "samples": 10,
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": "",
+  "model": "",
+  "workers": 6,
+  "max_cost": 2.0,
+  "out": "results/m4_haiku/m4_haiku"
+ },
+ "model": "claude-haiku-5-5",
+ "model_spec": {
+  "provider": "anthropic",
+  "api_id": "claude-haiku-5-5",
+  "price_per_mtok": {
+   "input": 0.1,
+   "cache_write": 0.125,
+   "cache_read": 0.01,
+   "output": 0.5
+  },
+  "thinking_map": {
+   "off": "disabled",
+   "on": "adaptive, summarized"
+  },
+  "effort": "medium",
+  "key_source": ".env"
+ },
+ "edits": [
+  "control",
+  "partner_team",
+  "partner_none",
+  "rates_flip",
+  "own_team",
+  "order_flip"
+ ],
+ "flip_rate": 1.25,
+ "prompts": "queue_game_v4"
+}
