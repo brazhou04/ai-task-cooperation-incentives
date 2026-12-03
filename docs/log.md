@@ -6,7 +6,8 @@ Newest entry on top: date, who, what ran or changed, where results live, what is
 
 - **Decided:** the presentation runs use v6 wording in one conversation, across four information conditions (none, money earned, money earned + rule written out, full: rule and payout table up front). 2 arms x 4 conditions x 2 models x 2 thinking modes = 32 cells. `docs/decisions/2026-12-03-v7-information-conditions.md`.
 - **Built:** prompt v7 (default) and `--info` in `queue_game.py`; 8 run files `configs/runs/v7_<info>_<model>.json` (6 pairs per cell, for budget). "Full" = rule and payout table before session 1, then dollar amounts only (Dorian). Tested on the stand-in model only; 53 tests pass.
-- **Next:** the 8 runs (API money, needs a go-ahead), then the presentation charts.
+- **Ran:** all 8 v7 runs (`results/v7_<info>_<haiku|luna>/`), commit 18b6fb5. All 32 cells have 6 complete pair-runs (7 sessions x 2 agents each), no failed pair-runs, no duplicates. Cost: Haiku $9.85 ($2.43 none, $2.45 earned, $2.48 formula, $2.49 full); Luna $5.35 ($1.33, $1.36, $1.34, $1.32). Haiku with thinking off needed 4 to 37 nudges per cell (replies with no tool call); every ticket slot was still filled. Example prompts per condition: `notes/presentation_prompts.md`.
+- **Next:** the presentation charts (specs from Dorian).
 
 ## 2026-12-03 (night), Dorian (with Claude)
 
