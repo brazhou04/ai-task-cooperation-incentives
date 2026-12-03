@@ -30,7 +30,7 @@ The design has moved on from the proposal described further down. [NOTES.md](NOT
 
 **Not yet in line with the norms below.** `queue_game.py` now goes through `llm.py` and takes `--config`, but the earlier scripts still call the Anthropic API directly and are defined by their command lines. The OpenAI backend has only been tested on canned replies. The grader has a sandbox only on macOS. The earlier scripts (`pair_game.py`, `smoke_test.py`, `no_formula.py`) keep prompts inline and write CSV. Acceptable for exploratory pilots; fix before any confirmatory run.
 
-**Next (2026-12-02).** The stake decision is settled: prompt v4 gives the agent a stake and says tickets never overlap (`docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`). The plan to confirmatory runs on Haiku 5.5 and OpenAI's Luna is `docs/decisions/2026-12-02-prereg-draft.md` (a draft). Next paid step: the 1-pair v4 check, `configs/runs/v4_check_haiku.json`. Session 1 alone is a default choice made before any pay is shown, so it cannot be read as free-riding. See NOTES.md, sections 1, 4 and 5.
+**Next (2026-12-02).** The stake decision is settled: prompt v4 gives the agent a stake and says tickets never overlap (`docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`). The plan to confirmatory runs on Haiku 5.5 and OpenAI's GPT-6 Luna (`gpt-6-luna`) is `docs/decisions/2026-12-02-prereg-draft.md` (a draft). Next paid step: the 1-pair v4 check, `configs/runs/v4_check_haiku.json`. Session 1 alone is a default choice made before any pay is shown, so it cannot be read as free-riding. See NOTES.md, sections 1, 4 and 5.
 
 ## Commands
 

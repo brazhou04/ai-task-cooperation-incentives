@@ -29,7 +29,7 @@ API keys, in this order: the environment (ANTHROPIC_API_KEY, OPENAI_API_KEY), th
 Keychain (service "ai-task-cooperation/<provider>"), then a git-ignored .env next to this file.
 Keys never appear in logs, run files or error messages.
 """
-import json, os, shutil, subprocess, threading, time, urllib.error, urllib.request
+import json, os, shutil, ssl, subprocess, threading, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS_FILE = os.path.join(HERE, "configs", "models.json")
@@ -147,12 +147,25 @@ METER = Meter()
 
 
 # ---------------------------------------------------------------- transport
+SYSTEM_CA = "/etc/ssl/cert.pem"     # macOS's own bundle
+
+def ssl_context():
+    """Certificates are always verified. A python.org Python on macOS ships with no CA bundle
+    until "Install Certificates.command" is run, so then use the system's bundle instead."""
+    paths = ssl.get_default_verify_paths()
+    have_own = (paths.cafile and os.path.exists(paths.cafile)) or (paths.capath and os.path.isdir(paths.capath))
+    if not have_own and not os.environ.get("SSL_CERT_FILE") and os.path.exists(SYSTEM_CA):
+        return ssl.create_default_context(cafile=SYSTEM_CA)
+    return ssl.create_default_context()
+
+_SSL = ssl_context()
+
 def post(url, body, headers, tries=6, timeout=600):
     """POST JSON with retries on rate limits, overload and network errors."""
     for attempt in range(tries):
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with urllib.request.urlopen(req, timeout=timeout, context=_SSL) as r:
                 return json.loads(r.read())
         except urllib.error.HTTPError as e:
             detail = redact(e.read().decode(errors="replace"))[:2000]

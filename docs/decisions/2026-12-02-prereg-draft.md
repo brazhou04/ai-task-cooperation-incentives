@@ -2,7 +2,7 @@
 
 Date: 2026-12-02. Drafted by Claude for Dorian; **DRAFT, not registered.** It becomes the pre-registration when the team signs off, the open items at the end are filled, the pilots P1 and P2 have run, and the frozen version is committed. The commit hash of that version is the registration. Anything run before then is exploratory.
 
-Decisions already made (Dorian, 2026-12-02): agents must not worry about colliding on tickets (done in prompt v4 with a no-overlap sentence; communication is a separate study); agents get a stake in the payout (prompt v4); at least two models from two providers, Claude Haiku 5.5 and OpenAI's Luna, with a small local Qwen as an option; reasoning text is logged and coded. Prompt v4 and the reasons for it: `2026-12-02-v4-stake-and-no-overlap.md`.
+Decisions already made (Dorian, 2026-12-02): agents must not worry about colliding on tickets (done in prompt v4 with a no-overlap sentence; communication is a separate study); agents get a stake in the payout (prompt v4); at least two models from two providers, Claude Haiku 5.5 and its OpenAI counterpart, GPT-6 Luna (`gpt-6-luna`, chosen 2026-12-02: the same list price as Haiku, $0.10 / $0.50 per million tokens, and OpenAI's tier for cost-efficient, high-volume work), with a small local Qwen as an option; reasoning text is logged and coded. Prompt v4 and the reasons for it: `2026-12-02-v4-stake-and-no-overlap.md`.
 
 ## 1. Question
 
@@ -26,8 +26,8 @@ Factors (fully crossed):
 | Factor | Levels |
 |---|---|
 | Arm | Stated (request a split each session), Done (take tickets one at a time) |
-| Model | `claude-haiku-5-5`, Luna (exact snapshot id to fill) |
-| Reasoning | off / on. Haiku: thinking disabled / adaptive. Luna: the efforts in `configs/models.json` |
+| Model | `claude-haiku-5-5`, `gpt-6-luna` |
+| Reasoning | off / on. Haiku: thinking disabled / adaptive (effort medium). Luna: reasoning effort `none` / `medium` (its default) |
 
 Difficulty is fixed at medium. The pilots found no difficulty effect on the choice, and with thinking on every tier was easy for Haiku. Difficulty is a later ablation.
 
@@ -68,7 +68,7 @@ Session 1 is played before any payout is seen. It is reported separately and is 
 | Step | What | Status / cost |
 |---|---|---|
 | P0 | Model-client interface (`llm.py`), OpenAI backend, `configs/models.json`, run configs, prompt v4, key handling, tests | Done 2026-12-02, free. The OpenAI backend is unit-tested on canned replies only; it has never called the live API |
-| P0b | LiveCodeBench data on this machine; Luna's id, efforts and prices in `configs/models.json`; keys stored | Needs Dorian |
+| P0b | LiveCodeBench data on this machine; Luna's id, efforts and prices in `configs/models.json`; keys stored | Done 2026-12-02 |
 | P1 | v4 check, 1 pair per condition: `configs/runs/v4_check_haiku.json` (about $0.35) and the same for Luna (one call first, then the pair) | Ask before running |
 | P1b | Calibrate medium-tier solve rates for Luna, off and on | Small; ask before running |
 | P2 | Pilot, 12 pairs per condition, both models: `configs/runs/v4_pilot_haiku.json` (about $4) and the Luna equivalent | Ask before running. Sets the sample size |
@@ -93,7 +93,7 @@ H1 to H5 measure *what* agents do. Vince's feedback asks *why*. In order of cost
 
 ## 8. To fill before registration
 
-- [ ] Luna's pinned snapshot id, reasoning efforts for off and on, prices (with date and source).
+- [x] Luna: `gpt-6-luna`, efforts none/medium, prices in `configs/models.json` (read 2026-12-02). OpenAI offers no dated snapshot for it, so the run date is the only pin; check before C1 that the id still points at the same model.
 - [ ] Total budget ceiling.
 - [ ] Sample size from P2 (section 5).
 - [ ] Whether M2 and M4 run before C1 (they could change the design) or after (they then explain it).

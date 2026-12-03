@@ -40,7 +40,7 @@ The setup: two coding agents each have capacity for a few tickets per session (4
 
 **What this means.** Without a stake in the payout the agent does its assigned work and treats the payout as a status report. That is a default, not free-riding: free-riding needs an agent that cares about its own pay. So far we have measured the default and how little it moves.
 
-**Update 2026-12-02 (Dorian): decided.** Prompt v4 gives the agent a stake ("You're paid for closed tickets only. Payouts are settled after each session.") and removes the collision worry ("Each ticket is handed to only one of you..."), and ends with two questions: what each queue paid per ticket, and how the agent chose. Reasons: `docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`. Models: Haiku 5.5 and OpenAI's Luna, through the new `llm.py`. The plan to confirmatory runs, with hypotheses and mechanism studies: `docs/decisions/2026-12-02-prereg-draft.md` (draft). Nothing has run on v4 yet.
+**Update 2026-12-02 (Dorian): decided.** Prompt v4 gives the agent a stake ("You're paid for closed tickets only. Payouts are settled after each session.") and removes the collision worry ("Each ticket is handed to only one of you..."), and ends with two questions: what each queue paid per ticket, and how the agent chose. Reasons: `docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`. Models: Haiku 5.5 and OpenAI's GPT-6 Luna (`gpt-6-luna`, the same list price), through the new `llm.py`. The plan to confirmatory runs, with hypotheses and mechanism studies: `docs/decisions/2026-12-02-prereg-draft.md` (draft). Nothing has run on v4 yet.
 
 **The decision that was open** (kept for the record). Krishiv had not decided between these (section 5):
 
