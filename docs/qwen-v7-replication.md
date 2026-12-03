@@ -196,3 +196,5 @@ The directory is results/qwen_v7_replication1_medium, with a $3.66 cap, keeping
 combined reported-or-reserved exposure under $5 including the previous attempt.
 No prompts, ticket draws, rewards, session counts or output limits are changed.
 This explicit-medium protocol is the version intended for the report if it validates.
+
+Medium attempt 47227833330 was rejected at both opening calls with HTTP 429 upstream shared-pool overload. No model responses or completed sessions were produced. Preserve its artifacts separately; retry the identical medium protocol with a reduced $3.56 cap, retaining $0.09417728 conservative reservations for the two rejected requests. Combined exposure remains below $5.

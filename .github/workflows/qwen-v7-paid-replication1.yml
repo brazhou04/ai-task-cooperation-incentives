@@ -26,7 +26,7 @@ jobs:
           python -I run_qwen_v7.py --smoke --offline --out results/qwen_v7_offline
       - name: Pinned paid provider availability gate
         run: |
-          python -c "from openrouter_v7 import Client; Client('results/qwen_v7_replication1_medium/api', 1200, paid=True, budget=3.66, provider='wafer/fp8').preflight()"
+          python -c "from openrouter_v7 import Client; Client('results/qwen_v7_replication1_medium/api', 1200, paid=True, budget=3.56, provider='wafer/fp8').preflight()"
       - name: Prepare original tickets and isolated grader
         run: |
           mkdir -p data/livecodebench
@@ -40,7 +40,7 @@ jobs:
       - name: First replication - seven sessions, all eight cells
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_qwen_v7.py --initial-replication --paid-run --budget 3.66 --out results/qwen_v7_replication1_medium --request-limit 1200
+        run: python -I run_qwen_v7.py --initial-replication --paid-run --budget 3.56 --out results/qwen_v7_replication1_medium --request-limit 1200
       - uses: actions/upload-artifact@v4
         if: always()
         with:
