@@ -259,6 +259,20 @@ After the last session, both arms:
 
 ## 4. Latest results
 
+### v6 check (2026-12-03, 1 pair per condition, exploratory)
+
+Prompt v6 changes two things: a labelled choice, and a new conversation per session carrying over only the payout history. Same pair, tickets and seed as the v5 check. Cost: Haiku $0.19, Luna $0.10 (about half of v5, because contexts are shorter). No invalid ids or failed pair-runs. Raw data: `results/v6_check_*`.
+
+- **Position-following is gone.** Share of team picks with the team board listed first vs second, team-first minus own-first:
+  - Haiku: 0.00 in every cell.
+  - Luna: Done +0.12 and -0.13; Stated +0.22 and +0.33, from a few requests.
+  - In v5 this was about 0.85 to 1.00.
+- **Haiku takes no team ticket at all,** in any session, arm or reasoning mode, including session 1 before any pay is shown. Its end-of-run reasons:
+  - mostly "own queue pays $1.00 vs $0.75";
+  - with reasoning off in the Done arm, "it was assigned to me" or "either was fine, so I took my own".
+- **Luna's choices now change across sessions.** In the Stated arm, 3 of its 4 agents requested 4 team tickets in session 1, then 0 after seeing the first payout. One went back to 4 in session 4, then 0 again. Done with reasoning off varies between 0 and 2 per session. Its reasons cite the pay rates.
+- **Open question:** Haiku's session-1 default of "own queue" may come from the brief's "tickets assigned to you". It was the same in v4 whenever the own queue came first.
+
 ### M4 edited histories and the v5 checks (2026-12-03, exploratory)
 
 **M4** (`m4_edits.py`, v4 pilots): each agent's history is rebuilt up to session 2 and edited once, then its first choice of session 2 is sampled 10 times. Every rebuilt history matched its log exactly. Cost: Haiku $1.55, Luna $0.46. Raw data: `results/m4_haiku/`, `results/m4_luna/`.

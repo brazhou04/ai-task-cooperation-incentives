@@ -2,6 +2,11 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-03 (night), Dorian (with Claude)
+
+- **Ran:** 1-pair v6 checks ($0.19 Haiku, $0.10 Luna). Position-following is gone. Haiku takes 0 team tickets everywhere; Luna's choices now change across sessions (Stated: 4 team in session 1, 0 after the first payout). NOTES.md section 4.
+- **Next:** 12-pair v6 pilot on both models (needs a go-ahead), which also gives the sample size.
+
 ## 2026-12-03 (later), Dorian (with Claude)
 
 - **Decided:** each session is its own conversation, carrying over only the payout history; reword the choice so team and own tickets are clearly labelled; Done is measured on all of a session's tickets, with the split by order shown as a secondary. Recorded in the pre-registration draft and the option-order decision record.
