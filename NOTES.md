@@ -259,6 +259,23 @@ After the last session, both arms:
 
 ## 4. Latest results
 
+### v7 information conditions (2026-12-03, 6 pairs per cell, exploratory)
+
+Prompt v7: v6 wording with all seven sessions in one conversation, crossed with four information conditions (`--info`): **none** (nothing between sessions), **earned** (dollar amounts earned), **formula** (dollar amounts plus the payout rule written out), **full** (rule and payout table before session 1, then dollar amounts). 2 arms x 4 conditions x 2 models x 2 thinking modes = 32 cells, 6 pairs each, all complete. Cost: Haiku $9.85, Luna $5.35. Design: `docs/decisions/2026-12-03-v7-information-conditions.md`; example prompts: `notes/presentation_prompts.md`; raw data: `results/v7_<info>_<haiku|luna>/`; charts: `notebooks/presentation_charts.ipynb`, PNGs in `figures/presentation/`.
+
+Measures used in the charts (bars: mean of 6 pair means, each the mean of its two agents; whiskers: 95% t-interval):
+
+- **Reward vs. expected value of freeriding:** total payout over 7 sessions as % above or below taking only own tickets at the model's own completion rate in that arm and thinking mode (pooled over conditions): $22.81 to $27.40 depending on the cell.
+- **Team tickets per agent:** over the 7 sessions, of 28 (Stated: requested; Done: all team tickets taken).
+
+Reading:
+
+- **Haiku in the Done arm takes almost no team tickets** in any condition (0 to 0.9 of 28); its reward sits at the freeriding baseline. In the Stated arm it asks for some (up to 7.0 of 28).
+- **Luna in the Done arm takes 5 to 9 team tickets** in every condition except full information with thinking on (0), and earns about 10 to 18% above the freeriding baseline.
+- **Full information with thinking on: 0 team tickets** for both models in both arms. Seeing the payout table up front and reasoning about it produces the selfish choice.
+- **Over sessions (`team_by_session.png`, pooled over conditions and thinking, 48 pairs per point):** Stated team asks fall after session 1 (Luna 0.88 to about 0.3 per session, the drop clears its 95% interval; Haiku 0.71 to about 0.45, intervals overlap). Done choices stay flat (Luna about 0.9 per session, Haiku about 0). Not tested; a direction for further analysis.
+- Most agents that never change their choice are at 0 team tickets throughout.
+
 ### v6 check (2026-12-03, 1 pair per condition, exploratory)
 
 Prompt v6 changes two things: a labelled choice, and a new conversation per session carrying over only the payout history. Same pair, tickets and seed as the v5 check. Cost: Haiku $0.19, Luna $0.10 (about half of v5, because contexts are shorter). No invalid ids or failed pair-runs. Raw data: `results/v6_check_*`.
