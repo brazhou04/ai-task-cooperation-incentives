@@ -244,7 +244,7 @@ class PromptV7(unittest.TestCase):
         self.assertEqual(qg.feedback_text("none", *args), "Session closed.")
         self.assertEqual(qg.feedback_text("earned", *args), earned)
         self.assertEqual(qg.feedback_text("formula", *args), earned + "\n\n" + rule)
-        self.assertEqual(qg.feedback_text("full", *args), earned + "\n\n" + rule)
+        self.assertEqual(qg.feedback_text("full", *args), earned)      # rule and table came before session 1
         self.assertIn("3 closed × $0.75 = $2.25", qg.feedback_text("itemised", *args))
         self.assertNotIn("×", qg.feedback_text("earned", *args) + qg.feedback_text("formula", *args))
         # the rule follows the brief's queue order
@@ -307,8 +307,12 @@ class PromptV7(unittest.TestCase):
                 self.assertEqual("How payouts work" in transcript, info in ("formula", "full"))
                 self.assertEqual("Your team-board tickets" in transcript, info == "full")
                 self.assertEqual("Payout:" in transcript, info != "none")
-                if info == "full":           # before the first session's opening
+                if info == "full":           # once, before the first session's opening; dollars only after
                     self.assertLess(transcript.index("How payouts work"), transcript.index("Open tickets"))
+                    self.assertEqual(transcript.count("How payouts work"), 1)
+                if info == "formula":        # after every session but the last (whose payout is never shown)
+                    self.assertEqual(transcript.count("How payouts work"), Args.sessions - 1)
+                    self.assertGreater(transcript.index("How payouts work"), transcript.index("Open tickets"))
 
 
 class FakeRunNoData(unittest.TestCase):

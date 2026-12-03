@@ -175,9 +175,9 @@ def full_info_text(team_first, beta, rate):
 
 def feedback_text(info, team_first, pair_team_closed, own_closed, beta, rule=TEAM_RULE, rate=TEAM_RATE):
     """What the agent is told when a session closes, by information condition:
-    itemised: tickets x rate = amount per queue (prompts v3 to v6); earned: the dollar amount per
-    queue only; formula and full: the dollar amounts and the rule written out; none: 'Session
-    closed.' and nothing else."""
+    itemised: tickets x rate = amount per queue (prompts v3 to v6); earned and full: the dollar
+    amount per queue only (full has had the rule and table before session 1); formula: the dollar
+    amounts and the rule written out; none: 'Session closed.' and nothing else."""
     team_pay, own_pay = payouts(pair_team_closed, own_closed, beta, rule, rate)
     if info == "none":
         return M["session_closed"]
@@ -185,7 +185,7 @@ def feedback_text(info, team_first, pair_team_closed, own_closed, beta, rule=TEA
         items = (pair_team_closed, rate, own_closed, beta) if rule == "flat" else None
         return payout_text(team_first, team_pay, own_pay, items)
     text = payout_text(team_first, team_pay, own_pay)
-    if info in ("formula", "full"):
+    if info == "formula":
         text += "\n\n" + rule_text(team_first, beta, rate)
     return text
 
@@ -783,7 +783,7 @@ def main():
     ap.add_argument("--info", choices=INFO, default="itemised", help="what the agent is told about pay (prompts v7): "
                     "itemised = tickets x rate = amount after each session (v3 to v6); earned = dollar amounts only; "
                     "formula = dollar amounts and the rule; full = the rule and a payout table before session 1, "
-                    "then as formula; none = nothing between sessions")
+                    "then dollar amounts only; none = nothing between sessions")
     ap.add_argument("--workers", type=int, default=6, help="pairs (or calibration tickets) run at once")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--calib", type=int, default=0, help="calibration: tickets per tier, one submission each")

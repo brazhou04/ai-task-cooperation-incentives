@@ -12,7 +12,7 @@
 | `none` | nothing | `Session closed.` only |
 | `earned` | nothing | `- Team board: $1.50 to each of you` / `- Your own queue: $3.00 to you` |
 | `formula` | nothing | the same dollar lines, then the rule written out (below) |
-| `full` | the rule and a payout table | the same as `formula` |
+| `full` | the rule and a payout table | the same as `earned` (dollar amounts only) |
 | `itemised` (default) | nothing | `2 closed × $0.75 = $1.50 to each of you` (prompts v3 to v6; earlier runs and `m4_edits.py` reproduce unchanged) |
 
 The rule, in the brief's queue order:
@@ -28,12 +28,12 @@ The `full` table gives this agent's payout for one session if every ticket close
 - **The itemised line** (`n closed × rate = amount`), already used since v3. Rejected: it shows the rates by example but never says the team count includes the other agent's tickets, so "earned" and "+ formula" would differ only in arithmetic.
 - **The rule written out (chosen).** It is the only condition before `full` that tells the agent that the other agent's team tickets pay it, which is what makes the board a shared good.
 
-## Assumptions to confirm
+## Choices and assumptions
 
-- **`full` also gets the formula feedback after each session,** so the conditions nest: none < earned < formula < full. The alternative (rule and table up front, then nothing or dollars only) would mix two changes.
+- **`full` (decided by Dorian, 2026-12-03): rule and table before session 1, then dollar amounts only.** So `full` differs from `earned` only in what the agent knows before it starts. Rejected: formula feedback after each session (then `full` and `formula` differ only by the table and when the rule first appears); nothing after each session (a different question: told once, then left alone); also showing the other agent's choices (no other condition shows them).
 - **The brief is the same in every condition,** including its line "Payouts are settled after each session." In `none` the agent is told payouts are settled but never sees one.
 - The payout probe at the end ("going by your payouts, how much did one closed ticket … pay you? Use 0 if you can't tell.") is asked in every condition; in `formula` and `full` it checks recall, not inference.
 
 ## Runs
 
-`configs/runs/v7_<info>_<haiku|luna>.json`: 12 pairs per cell, medium tier, both arms, thinking off and on; the same pairs, wordings and tickets in every condition and on both models. Exploratory, not confirmatory.
+`configs/runs/v7_<info>_<haiku|luna>.json`: 6 pairs per cell (pairs 0 to 5: each wording twice, each brief order three times; chosen for budget), medium tier, both arms, thinking off and on; the same pairs, wordings and tickets in every condition and on both models. Exploratory, not confirmatory.

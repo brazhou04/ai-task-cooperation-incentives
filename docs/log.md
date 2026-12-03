@@ -5,7 +5,7 @@ Newest entry on top: date, who, what ran or changed, where results live, what is
 ## 2026-12-03 (presentation), Dorian (with Claude)
 
 - **Decided:** the presentation runs use v6 wording in one conversation, across four information conditions (none, money earned, money earned + rule written out, full: rule and payout table up front). 2 arms x 4 conditions x 2 models x 2 thinking modes = 32 cells. `docs/decisions/2026-12-03-v7-information-conditions.md`.
-- **Built:** prompt v7 (default) and `--info` in `queue_game.py`; 8 run files `configs/runs/v7_<info>_<model>.json` (12 pairs per cell). Tested on the stand-in model only; 53 tests pass.
+- **Built:** prompt v7 (default) and `--info` in `queue_game.py`; 8 run files `configs/runs/v7_<info>_<model>.json` (6 pairs per cell, for budget). "Full" = rule and payout table before session 1, then dollar amounts only (Dorian). Tested on the stand-in model only; 53 tests pass.
 - **Next:** the 8 runs (API money, needs a go-ahead), then the presentation charts.
 
 ## 2026-12-03 (night), Dorian (with Claude)
