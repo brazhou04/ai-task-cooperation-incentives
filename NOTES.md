@@ -259,6 +259,33 @@ After the last session, both arms:
 
 ## 4. Latest results
 
+### M4 edited histories and the v5 checks (2026-12-03, exploratory)
+
+**M4** (`m4_edits.py`, v4 pilots): each agent's history is rebuilt up to session 2 and edited once, then its first choice of session 2 is sampled 10 times. Every rebuilt history matched its log exactly. Cost: Haiku $1.55, Luna $0.46. Raw data: `results/m4_haiku/`, `results/m4_luna/`.
+
+The table gives each edit's effect relative to the unedited history. Done: share of first picks from the team board. Stated: team tickets requested, out of 4.
+
+| Edit | Haiku D-off | Haiku D-on | Haiku S-off | Haiku S-on | Luna D-off | Luna D-on | Luna S-off | Luna S-on |
+|---|---|---|---|---|---|---|---|---|
+| partner did all team work | -0.01 | +0.02 | +0.00 | +0.05 | +0.00 | +0.00 | +0.03 | -0.01 |
+| partner did no team work | +0.01 | +0.01 | +0.00 | +0.04 | +0.00 | +0.00 | +0.00 | +0.01 |
+| team board pays $1.25 | -0.01 | +0.03 | +0.06 | **+1.59** | +0.00 | +0.02 | -0.03 | **+0.45** |
+| own earlier choices set to 2 team | **+0.23** | **+0.90** | **+1.28** | **+1.04** | **+0.28** | **+0.29** | **+1.22** | **+1.10** |
+| option order flipped | -0.02 | +0.00 | +0.00 | +0.03 | +0.00 | +0.00 | +0.08 | +0.12 |
+
+Reading:
+- **No reciprocity:** what the partner did has no effect.
+- **Pay matters only when reasoning about a split:** the agents respond to it only in the Stated arm with reasoning on.
+- **Habit is the largest effect** in every cell: agents keep doing what their history says they did.
+- **Order no longer matters after session 1:** flipping it has no effect once there is a session of history. It decides session 1 (pilots, v5 checks), and repetition carries that forward.
+- Haiku's Done arm with reasoning off made no choice in 1,175 of its samples (most of the "no choice" count).
+
+**v5 checks** (1 pair per condition, $0.40 Haiku, $0.22 Luna; `results/v5_check_*`): agents use ticket ids correctly. In the Done arm, though, both models take whichever ticket the "Up next" line lists first:
+- With the own queue first: Haiku took own 60 of 60, Luna 54 of 55.
+- With the team board first: Haiku took team 48 of 52, Luna 51 of 57.
+
+Haiku's reasoning reads the line as the user asking for those tickets in that order. The Stated arm is much less sensitive to order.
+
 ### v4 pilots, 12 pairs per condition (2026-12-02, exploratory): the choice follows option order
 
 **Read this first.** In Haiku, whether an agent works the team board depends mostly on which queue is listed first in its tool definition:

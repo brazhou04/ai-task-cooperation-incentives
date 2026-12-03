@@ -89,6 +89,16 @@ The order is set by pair number (`tool_team_first`, pairs 0 to 5 vs 6 to 11 in e
 - **M4 is v4-only:** it refuses v5 runs.
 - **Tested:** on the stand-in model. Not yet run on a real model.
 
+## What M4 and the v5 checks showed (2026-12-03)
+
+- **v5 Done arm:** both models take the ticket listed first on the "Up next" line: own-first gives own in 114 of 115 picks, team-first gives team in 99 of 109. Option order is still the main driver of single picks; v5 only made it visible and balanced.
+- **M4:** flipping order after a session of history changes nothing. Rewriting the agent's own past choices changes a lot (+0.2 to +1.3). So order decides session 1, and repetition across sessions carries it forward.
+- **Open (for Dorian):**
+  - reword the up-next line as a choice (v6);
+  - pre-register picks made against the order shown as the primary Done measure;
+  - deal with repetition: fewer sessions, or a fresh conversation per session with only the payout carried over.
+- See NOTES.md section 4.
+
 ## Recommendation
 
 - Run M4 with `order_flip` on the pilot data (a few dollars), then adopt **C + B**:
