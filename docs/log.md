@@ -2,6 +2,13 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-02 (later), Dorian (with Claude)
+
+- **What changed:** the repo is a uv project (Python 3.12, no dependencies). GPT-6 Luna (`gpt-6-luna`) chosen as the OpenAI counterpart to Haiku (same list price). TLS now verifies against the macOS system bundle when Python has none (python.org 3.12 failed every call). OpenAI cache writes are counted conservatively. LiveCodeBench files downloaded (test5 sha256 matches the 11-27 entry).
+- **What ran:** prompt v4 check, 1 pair per condition, medium tier, on Haiku ($0.40) and Luna ($0.20), plus a one-session Luna smoke run ($0.01). All complete. Results in `results/v4_check_haiku/`, `results/v4_check_luna/`, `results/luna_smoke/`; reading in NOTES.md section 4. Total API spend about $20.
+- **What it showed:** no agent mentions collisions any more; all 16 know the rates; Done agents never take a team ticket; Stated agents ask for 2 of 4, and with thinking on 3 of 4 drop to 0 after the first payout, citing own pay. One pair per condition.
+- **Next:** the 12-pair pilot on both models (P2 in the pre-registration draft), after a go-ahead.
+
 ## 2026-12-02, Dorian (with Claude)
 
 - **Decided:** agents get a stake in the payout, and are told tickets never overlap, so the board is not avoided for fear of collisions. Prompt v4 (`prompts/queue_game_v4.json`, now the default); reasons in `docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`. Models for the main study: Claude Haiku 5.5 and OpenAI's Luna (id and prices still to fill in `configs/models.json`).

@@ -69,7 +69,7 @@ Session 1 is played before any payout is seen. It is reported separately and is 
 |---|---|---|
 | P0 | Model-client interface (`llm.py`), OpenAI backend, `configs/models.json`, run configs, prompt v4, key handling, tests | Done 2026-12-02, free. The OpenAI backend is unit-tested on canned replies only; it has never called the live API |
 | P0b | LiveCodeBench data on this machine; Luna's id, efforts and prices in `configs/models.json`; keys stored | Done 2026-12-02 |
-| P1 | v4 check, 1 pair per condition: `configs/runs/v4_check_haiku.json` (about $0.35) and the same for Luna (one call first, then the pair) | Ask before running |
+| P1 | v4 check, 1 pair per condition: `configs/runs/v4_check_haiku.json` and `configs/runs/v4_check_luna.json` | Done 2026-12-02: $0.40 and $0.20 (+$0.01 Luna smoke). Results: NOTES.md section 4 |
 | P1b | Calibrate medium-tier solve rates for Luna, off and on | Small; ask before running |
 | P2 | Pilot, 12 pairs per condition, both models: `configs/runs/v4_pilot_haiku.json` (about $4) and the Luna equivalent | Ask before running. Sets the sample size |
 | Freeze | Fill section 8, commit, mark the confirmatory configs `"confirmatory": true` (the harness then refuses to run from uncommitted code) | |

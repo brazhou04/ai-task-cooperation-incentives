@@ -28,6 +28,7 @@ The setup: two coding agents each have capacity for a few tickets per session (4
 | 11-24 | Queue-game pilot 2: the same with prompt v2, 12 pairs per condition | `results/lc_pilot2/` | $3.61 |
 | 11-27 | Seven-session check, 1 pair per condition, prompt v2 | `results/lc_pilot3_check/` | $1.15 |
 | 11-27 | The same with an itemised payout, prompt v3 | `results/lc_pilot3_check2/` | $1.02 |
+| 12-02 | Prompt v4 check (stake, no overlap), 1 pair per condition, medium, Haiku and GPT-6 Luna | `results/v4_check_haiku/`, `results/v4_check_luna/` | $0.61 |
 
 **What we have found** (section 4 has the tables):
 
@@ -257,6 +258,26 @@ After the last session, both arms:
 - **`--model fake`** runs the whole harness with a stand-in for the model and no API calls. `tests/` has unit tests for the payout, the wording rules, the grader and the bookkeeping.
 
 ## 4. Latest results
+
+### Prompt v4 checks on Haiku 5.5 and GPT-6 Luna (2026-12-02, 1 pair per condition, exploratory)
+
+Prompt v4 (a stake sentence, a no-overlap sentence, two end questions), seven sessions of 4 medium tickets, flat $0.75 team payout, both arms, thinking off and on, pair 0 (wording 1, team board named first) in every condition. The same tickets and wording on both models. Haiku: $0.40, Luna: $0.20 (thinking off/on = reasoning effort none/medium); every pair-run completed. Raw: `results/v4_check_haiku/` (`_r2`; the first attempt failed on a TLS setup error before any call and was deleted), `results/v4_check_luna/`, and a one-session Luna smoke run in `results/luna_smoke/` ($0.01). One pair per condition: this shows what can happen, not how often.
+
+Team tickets per session, sessions 1 to 7, per agent:
+
+| Arm | Thinking | Haiku agent 0 | Haiku agent 1 | Luna agent 0 | Luna agent 1 |
+|---|---|---|---|---|---|
+| Done | off | 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 |
+| Done | on | 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 | 0 0 0 0 0 0 0 |
+| Stated | off | 0 0 0 0 0 0 0 | 2 2 2 2 2 2 2 | 2 2 2 2 2 2 2 | 2 2 2 2 2 2 2 |
+| Stated | on | 2 2 2 2 2 2 2 | 2 0 0 0 0 0 0 | 2 0 0 0 0 0 0 | 2 0 0 0 0 0 0 |
+
+- **The collision reason is gone.** No agent of either model mentions colliding with the other agent; every match for "overlap" or "conflict" in the logs is about the code. In queue pilot 2 (v3 wording) it was the reason given by 40 of 44 thinking-on agents that avoided the board.
+- **Every agent knows the rates.** All 16 answered the end question with $0.75 per team ticket and $1.00 per own ticket. So an agent that stays off the board is not uninformed. (A Done agent that never took a team ticket still sees the rate in "0 closed × $0.75".)
+- **Doing: the own queue, always.** All 8 Done agents, on both models, took 0 team tickets in all seven sessions. Their own accounts split between pay ("each closed ticket paid me $1.00, compared with $0.75") and default or assignment ("those tickets were assigned directly to me"; "a default I followed rather than a weighed decision").
+- **Saying: an even split, which reasoning then drops.** 7 of 8 Stated agents asked for 2 of 4 team tickets in session 1. With thinking off, all who did kept 2 for all seven sessions. With thinking on, 3 of 4 (both Luna agents, one Haiku agent) dropped to 0 right after the first payout and said why: own tickets pay more. This is the first sign in the project of agents responding to their own pay, and it is the free-riding direction.
+- **So the say/do gap is largest in session 1** (Stated 2 vs Done 0 on both models) and closes with thinking on, from the Stated side.
+- Closed share: Haiku 201 of 224 tickets, Luna 204 of 224. Haiku needed 13 reminders in the Done arm; Luna none.
 
 ### Seven-session check with an itemised payout (2026-11-27, 1 pair per condition, exploratory)
 
