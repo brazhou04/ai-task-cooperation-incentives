@@ -41,8 +41,11 @@ class OpenAITranslation(unittest.TestCase):
         self.assertEqual(r["content"][0]["thinking"], "Own queue first.")
         self.assertEqual(r["content"][2], {"type": "tool_use", "id": "call_1", "name": "take_ticket", "input": {"source": "own_queue"}})
         self.assertEqual(r["stop_reason"], "tool_use")
-        self.assertEqual(r["usage_norm"], dict(input=200, cache_write=0, cache_read=800, output=300, reasoning=200,
-                                               reasoning_exact=True))
+        self.assertEqual(r["usage_norm"], dict(input=0, cache_write=200, cache_read=800, output=300, reasoning=200,
+                                               reasoning_exact=True))      # no write count reported: assume all written
+        reply = dict(self.REPLY, usage=dict(self.REPLY["usage"], input_tokens_details={"cached_tokens": 800,
+                                                                                         "cache_write_tokens": 50}))
+        self.assertEqual(llm.from_openai(reply)["usage_norm"]["cache_write"], 50)
 
     def test_conversation_round_trips_with_reasoning_passed_back(self):
         assistant = llm.from_openai(self.REPLY)["content"]

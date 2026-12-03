@@ -1,0 +1,10 @@
+[project]
+name = "ai-task-cooperation"
+version = "0.1.0"
+description = "Do LLM agents cooperate when the shared work is real? Queue-game harness for 15-784 (CMU)."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []   # standard library only (CLAUDE.md); keep it that way
+
+[tool.uv]
+package = false     # a set of scripts, not an installable package

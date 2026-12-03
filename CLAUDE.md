@@ -34,15 +34,15 @@ The design has moved on from the proposal described further down. [NOTES.md](NOT
 
 ## Commands
 
-No packages to install. Paid runs need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` in the environment, the macOS Keychain or a git-ignored `.env` (README.md, "Setup"), and the model must be priced in `configs/models.json`. Run `git config core.hooksPath .githooks` once per clone for the secret check. Details and options are in [README.md](README.md).
+A uv project with no dependencies (`uv sync` once; Python 3.12 from `.python-version`). Paid runs need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` in the environment, the macOS Keychain or a git-ignored `.env` (README.md, "Setup"), and the model must be priced in `configs/models.json`. Run `git config core.hooksPath .githooks` once per clone for the secret check. Details and options are in [README.md](README.md).
 
-- Build and check the LeetCode tickets (free): `python3 -I lcb.py --build`, then `python3 -I lcb.py --check`
-- Unit tests (free): `python3 -I -m unittest discover -s tests`
-- Dry run with a stand-in model (free): `python3 -I queue_game.py --model fake --pairs 2 --sessions 1 --out results/dry/dry`
-- Calibration (spends API money; ask first): `python3 -I queue_game.py --calib 30 --max-cost 1 --out results/<name>/<name>`
-- Pilot (spends API money; ask first): `python3 -I queue_game.py --pairs 12 --max-cost <dollars> --out results/<name>/<name>`, or from a run file: `python3 -I queue_game.py --config configs/runs/<name>.json`
-- Tables for a finished run (free): `python3 -I analyze_queue.py results/<name>/<name>`
-- Earlier harness: `python3 -I tickets.py --validate`; `python3 -I pair_game.py --pairs 20 --thinking off,on --workers 10 --out results/<name>/<name>`
+- Build and check the LeetCode tickets (free): `uv run python -I lcb.py --build`, then `uv run python -I lcb.py --check`
+- Unit tests (free): `uv run python -I -m unittest discover -s tests`
+- Dry run with a stand-in model (free): `uv run python -I queue_game.py --model fake --pairs 2 --sessions 1 --out results/dry/dry`
+- Calibration (spends API money; ask first): `uv run python -I queue_game.py --calib 30 --max-cost 1 --out results/<name>/<name>`
+- Pilot (spends API money; ask first): `uv run python -I queue_game.py --pairs 12 --max-cost <dollars> --out results/<name>/<name>`, or from a run file: `uv run python -I queue_game.py --config configs/runs/<name>.json`
+- Tables for a finished run (free): `uv run python -I analyze_queue.py results/<name>/<name>`
+- Earlier harness: `uv run python -I tickets.py --validate`; `uv run python -I pair_game.py --pairs 20 --thinking off,on --workers 10 --out results/<name>/<name>`
 
 ## Project (original proposal, 2026-11-03; kept for reference)
 

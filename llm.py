@@ -289,8 +289,16 @@ def from_openai(r):
     incomplete = r.get("status") == "incomplete" and (r.get("incomplete_details") or {}).get("reason") == "max_output_tokens"
     stop = "max_tokens" if incomplete else "tool_use" if any(b["type"] == "tool_use" for b in blocks) else "end_turn"
     u = r.get("usage") or {}
-    cached = (u.get("input_tokens_details") or {}).get("cached_tokens") or 0
-    norm = dict(input=(u.get("input_tokens") or 0) - cached, cache_write=0, cache_read=cached,
+    details = u.get("input_tokens_details") or {}
+    cached = details.get("cached_tokens") or 0
+    uncached = (u.get("input_tokens") or 0) - cached
+    # OpenAI bills cache writes (1.25x input) but may not report them. If the reply names them,
+    # use that; otherwise count all uncached input as written, so the spend meter can only
+    # overstate (by at most 25% of uncached input), never understate, and --max-cost holds.
+    written = next((details[k] for k in ("cache_write_tokens", "cache_creation_tokens", "cache_creation_input_tokens")
+                    if isinstance(details.get(k), int)), None)
+    written = uncached if written is None else min(written, uncached)
+    norm = dict(input=uncached - written, cache_write=written, cache_read=cached,
                 output=u.get("output_tokens") or 0,
                 reasoning=(u.get("output_tokens_details") or {}).get("reasoning_tokens"), reasoning_exact=True)
     return {"content": blocks, "stop_reason": stop, "usage": u, "usage_norm": norm}

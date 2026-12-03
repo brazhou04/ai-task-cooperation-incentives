@@ -60,7 +60,7 @@ or read it directly in Python with `gzip.open(path, "rt", newline="")`.
 
 ## Setup
 
-Python 3.9 or newer. No packages to install; everything uses the standard library.
+Python 3.9 or newer, standard library only. The repo is a [uv](https://docs.astral.sh/uv/) project pinned to Python 3.12 (`.python-version`): run `uv sync` once, then run every script with `uv run python -I <script>`. There are no dependencies, so the environment only fixes the Python version; plain `python3 -I` still works.
 
 Paid runs need an API key for the model's provider (Anthropic or OpenAI). Every model is listed in `configs/models.json` with its API id, prices and what thinking off/on means for it; `llm.py` refuses a model without prices, and `queue_game.py` refuses a paid run without `--max-cost`. Use a key from a project or workspace made for this course with a hard monthly spend limit set in the provider's console, one key per person.
 
@@ -75,7 +75,7 @@ Paid runs need an API key for the model's provider (Anthropic or OpenAI). Every 
 
 `.env` and `.env.*` are git-ignored. Never commit a key. Turn on the secret check once per clone: `git config core.hooksPath .githooks` (it refuses a commit that adds a key-shaped line or a `.env` file). The smoke test can also run on a local model through [Ollama](https://ollama.com), which needs no key.
 
-**The grader runs code written by the model.** On macOS it runs under `sandbox-exec` with no network and no file writes. On any other system (the cluster included) there is no sandbox yet: the code runs in a plain separate process with only a time limit. Add a sandbox there before running anything that grades model code. `python3 -I lcb.py --check` (or `python3 -I tickets.py --validate` for the earlier harness) prints which mode is active.
+**The grader runs code written by the model.** On macOS it runs under `sandbox-exec` with no network and no file writes. On any other system (the cluster included) there is no sandbox yet: the code runs in a plain separate process with only a time limit. Add a sandbox there before running anything that grades model code. `uv run python -I lcb.py --check` (or `uv run python -I tickets.py --validate` for the earlier harness) prints which mode is active.
 
 ## Running
 
@@ -86,53 +86,53 @@ Runs on Claude models cost money. Check with the team before starting one.
 First get the tickets (see Data below), then extract the LeetCode problems and check the grader (free):
 
 ```bash
-python3 -I lcb.py --build
+uv run python -I lcb.py --build
 ```
 
 ```bash
-python3 -I lcb.py --check
+uv run python -I lcb.py --check
 ```
 
 Unit tests (free):
 
 ```bash
-python3 -I -m unittest discover -s tests
+uv run python -I -m unittest discover -s tests
 ```
 
 Run the whole harness with a stand-in for the model and no API calls (free):
 
 ```bash
-python3 -I queue_game.py --model fake --pairs 2 --sessions 1 --out results/dry/dry
+uv run python -I queue_game.py --model fake --pairs 2 --sessions 1 --out results/dry/dry
 ```
 
 Calibration: every ticket once, one submission, thinking off and on:
 
 ```bash
-python3 -I queue_game.py --calib 30 --workers 8 --max-cost 1 --out results/lc_calib2/lc_calib2
+uv run python -I queue_game.py --calib 30 --workers 8 --max-cost 1 --out results/lc_calib2/lc_calib2
 ```
 
 A pilot. Each tier needs 28 tickets per agent for seven sessions of 4:
 
 ```bash
-python3 -I queue_game.py --tiers easy,medium,hard --pairs 12 --out results/<name>/<name>
+uv run python -I queue_game.py --tiers easy,medium,hard --pairs 12 --out results/<name>/<name>
 ```
 
 Reprint the table of a finished run from its raw records:
 
 ```bash
-python3 -I queue_game.py --summarize results/<name>/<name>
+uv run python -I queue_game.py --summarize results/<name>/<name>
 ```
 
 The fuller tables (gap between arms by pair, first pick, wording effects, reminders):
 
 ```bash
-python3 -I analyze_queue.py results/lc_pilot2/lc_pilot2
+uv run python -I analyze_queue.py results/lc_pilot2/lc_pilot2
 ```
 
 The second pilot (one session of 10 tickets, the earlier payout rule) was this command; it cost $3.61 and took 27 minutes on Haiku 5.5:
 
 ```bash
-python3 -I queue_game.py --tiers easy,medium,hard --pairs 12 --sessions 1 --capacity 10 --team-rule sqrt --team-rate 4 --workers 12 --max-cost 5 --out results/<name>/<name>
+uv run python -I queue_game.py --tiers easy,medium,hard --pairs 12 --sessions 1 --capacity 10 --team-rule sqrt --team-rate 4 --workers 12 --max-cost 5 --out results/<name>/<name>
 ```
 
 Useful options: `--model`, `--arms stated,done`, `--thinking off,on`, `--sessions`, `--capacity`, `--team-rule`, `--team-rate`, `--prompts`, `--seed`, `--max-cost` (stop starting new work after this many dollars). Raw logs are append-only, so every run needs a new `--out`. To use a model other than Haiku 5.5, add its price to `PRICES` in `smoke_test.py` so the cost report is right.
@@ -142,19 +142,19 @@ Useful options: `--model`, `--arms stated,done`, `--thinking off,on`, `--session
 Check that the MBPP+ tickets load and the grader works (free):
 
 ```bash
-python3 -I tickets.py --validate
+uv run python -I tickets.py --validate
 ```
 
 Calibration, 60 single tickets (a few cents on Haiku):
 
 ```bash
-python3 -I pair_game.py --calib 60 --out results/calibration/calib
+uv run python -I pair_game.py --calib 60 --out results/calibration/calib
 ```
 
 The command that produced `results/pilot2/`, with a new output name. It took 26 minutes and cost $1.94 on Haiku 5.5:
 
 ```bash
-python3 -I pair_game.py --pairs 20 --thinking off,on --workers 10 --out results/pilot3/pilot3
+uv run python -I pair_game.py --pairs 20 --thinking off,on --workers 10 --out results/pilot3/pilot3
 ```
 
 `results/pilot1/` came from the same command on an older version of the Done arm, so the current code will not reproduce it.
@@ -175,7 +175,7 @@ The `-I` flag is deliberate. Those scripts read a downloaded dataset, and `-I` r
 
 `data/mbppplus/MbppPlus.jsonl.gz` is MBPP+ v0.2.0 from the [EvalPlus](https://github.com/evalplus/evalplus) project (Apache-2.0), downloaded from the [mbppplus_release](https://github.com/evalplus/mbppplus_release/releases/tag/v0.2.0) page. It builds on Google's MBPP benchmark.
 
-`data/livecodebench/` holds [LiveCodeBench](https://huggingface.co/datasets/livecodebench/code_generation_lite) (code generation, lite; licence tag "cc" on the dataset page). It is not in git because the files are large. Download one or more of its `test*.jsonl` files into that folder, then run `python3 -I lcb.py --build`. We use the two newest batches, `test6.jsonl` (134 MB) and `test5.jsonl` (558 MB), problems from October 2024 to April 2025. Together they have 34 easy, 54 medium and 37 hard LeetCode problems (`test6.jsonl` alone: 17, 26, 20):
+`data/livecodebench/` holds [LiveCodeBench](https://huggingface.co/datasets/livecodebench/code_generation_lite) (code generation, lite; licence tag "cc" on the dataset page). It is not in git because the files are large. Download one or more of its `test*.jsonl` files into that folder, then run `uv run python -I lcb.py --build`. We use the two newest batches, `test6.jsonl` (134 MB) and `test5.jsonl` (558 MB), problems from October 2024 to April 2025. Together they have 34 easy, 54 medium and 37 hard LeetCode problems (`test6.jsonl` alone: 17, 26, 20):
 
 ```bash
 curl -L -o data/livecodebench/test6.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test6.jsonl
