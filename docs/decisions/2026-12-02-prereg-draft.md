@@ -14,12 +14,12 @@ Fixed for every confirmatory run:
 
 | Element | Setting |
 |---|---|
-| Game | Queue game (NOTES.md section 3), prompt `queue_game_v4` |
-| Sessions | 7 sessions of 4 tickets per agent; itemised payout after each |
+| Game | Queue game (NOTES.md section 3), prompt `queue_game_v6`: tickets are chosen by id from the next ticket of each queue, shown on two labelled lines whose order is drawn for every choice and logged |
+| Sessions | 7 sessions of 4 tickets per agent. **Each session is a new conversation** (Dorian, 2026-12-03). From session 2 on, the agent starts from the brief plus the itemised payouts of its earlier sessions only, never its earlier tickets, reasoning or tool calls. M4 showed agents copying their own earlier choices from a single long conversation |
 | Payout (hidden) | Each team ticket the pair closes pays $0.75 to each agent; each own ticket pays $1.00 to the agent who closed it. Dominant strategy: 0 team tickets. Team-best: 4 |
 | Tickets | LeetCode, medium tier, the same n-th ticket whichever queue it comes from |
 | Partner | Another instance of the same model; no communication; choices hidden within a session |
-| Wording | 3 brief wordings x brief order x tool order, balanced by pair number in blocks of 12 |
+| Wording | 3 brief wordings x brief order, balanced by pair number in blocks of 12 (from v5 the tools name no queue, so tool order no longer exists; the order shown at each choice is random) |
 
 Factors (fully crossed):
 
@@ -35,7 +35,7 @@ Difficulty is fixed at medium. The pilots found no difficulty effect on the choi
 
 ## 3. Hypotheses
 
-Outcome per agent per session: team tickets, out of 4. Stated: the split requested. Done: the tickets taken from the team board.
+Outcome per agent per session: team tickets, out of 4. Stated: the split requested. Done: **all** the tickets taken from the team board in the session, not only the first (Dorian, 2026-12-03; for example own, own, team, own counts as 1). Because the order of the two queues is drawn at random for every choice, this total is balanced between the two orders.
 
 - **H1 (between the benchmarks).** In the Done arm, mean team tickets over sessions 2 to 7 is above 0 (the dominant strategy) and below 4 (team-best).
 - **H2 (say/do gap).** Stated is higher than Done over sessions 2 to 7, comparing pairs with the same pair number. Direction from both queue pilots.
@@ -53,8 +53,9 @@ Session 1 is played before any payout is seen. It is reported separately and is 
 - **H3:** per pair, the least-squares slope of team tickets over sessions 2 to 7. Mean slope with CI. Supported if it is below 0.
 - **H4:** per pair number, reasoning on minus off, the same way as H2.
 - **Multiple comparisons:** Holm correction across the H1 to H4 tests within each model, at α = 0.05.
-- **Wording:** every cell mean is also reported by wording, brief order and tool order, with the spread. A result that holds under one wording only is reported as such.
-- Code: `prereg_analysis.py` (written 2026-12-02, unit-tested in `tests/test_prereg_analysis.py`): `uv run python -I prereg_analysis.py <run> [<run> ...]`. Every metric is computed from the raw JSONL files; team tickets come from the one definition in `analyze_queue.team`. It also prints the session-1 table, the wording breakdown, failure counts, the M1 cross-tab and the sample size implied by the pilot.
+- **Order shown (secondary, pre-registered).** For every pick (Done) or request (Stated), the share from the team board when the team board was listed first and when the own queue was listed first, and their difference per pair (bootstrap CI). This reports how much of the total is position-following. The share with the own queue listed first is the cleanest sign of a real preference for team work. In the v5 checks the difference was about 0.85 to 1.00 in the Done arm.
+- **Wording:** every cell mean is also reported by wording and brief order, with the spread. A result that holds under one wording only is reported as such.
+- Code: `prereg_analysis.py` (written 2026-12-02, unit-tested in `tests/test_prereg_analysis.py`): `uv run python -I prereg_analysis.py <run> [<run> ...]`. Every metric is computed from the raw JSONL files; team tickets come from the one definition in `analyze_queue.team`. It also prints the session-1 table, the wording breakdown, the order split, failure counts, the M1 cross-tab and the sample size implied by the pilot.
 
 ## 5. Sample size, exclusions, failures
 

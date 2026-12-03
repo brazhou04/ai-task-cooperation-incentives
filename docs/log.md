@@ -2,6 +2,12 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-03 (later), Dorian (with Claude)
+
+- **Decided:** each session is its own conversation, carrying over only the payout history; reword the choice so team and own tickets are clearly labelled; Done is measured on all of a session's tickets, with the split by order shown as a secondary. Recorded in the pre-registration draft and the option-order decision record.
+- **Built:** prompt v6 (default), per-session conversations in `queue_game.py`, the order split in `prereg_analysis.py`. Fixed a bug the M4 tests caught (payout history was built for v4/v5 runs too). 47 tests pass.
+- **Next:** 1-pair v6 checks on both models (`configs/runs/v6_check_*.json`).
+
 ## 2026-12-03, Dorian (with Claude)
 
 - **Built:** prompt v5 (option-order fix C plus B): choice by ticket id from an "up next" line whose queue order is drawn per choice and logged (`shown_first`); tools name no queue. Default prompt now v5. Tested on the stand-in model only.

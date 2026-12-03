@@ -31,7 +31,7 @@ import lcb
 T = 4                       # tickets per agent per session (--capacity)
 TEAM_RULE, TEAM_RATE = "flat", 0.75     # defaults for --team-rule and --team-rate
 OPEN = (38, 41)              # open tickets shown for the two queues at the start of a run (v2 prompts on)
-PROMPT_FILE = os.path.join(HERE, "prompts", "queue_game_v5.json")
+PROMPT_FILE = os.path.join(HERE, "prompts", "queue_game_v6.json")
 
 def load_prompts(path):
     """Everything the agent reads comes from one versioned file."""
@@ -127,6 +127,18 @@ def payout_text(team_first, team_pay, own_pay, items=None):
     first, second = ordered(team_first, team, own)
     return M["payout"].format(first=first, second=second)
 
+def history_entry(session, team_first, pair_team_closed, own_closed, beta, rule=TEAM_RULE, rate=TEAM_RATE):
+    """v6: one earlier session's itemised payout, for the start of a fresh conversation."""
+    team_pay, own_pay = payouts(pair_team_closed, own_closed, beta, rule, rate)
+    items = (pair_team_closed, rate, own_closed, beta) if rule == "flat" else None
+    lines = payout_text(team_first, team_pay, own_pay, items).split("\n")[1:]      # drop "Session closed. Payout:"
+    return M["history_session"].format(s=session, first=lines[0], second=lines[1])
+
+def fresh_lead(arm, team_first, entries):
+    """v6: the first message of a fresh conversation for a later session: payout history, then the
+    usual instruction."""
+    return M["history"].format(sessions="\n\n".join(entries)) + "\n\n" + opening(arm, team_first, True)
+
 def opening(arm, team_first, later, open_counts=None):
     """First message of a session. `open_counts` = (team board, own queue) adds a status line with
     the open tickets in each queue; it is shown once, at the start of a run."""
@@ -175,7 +187,7 @@ def fake_reply(msgs, tool_list, schema, rng):
         return say("Working on it.")
     held = re.findall(r"^([TQ]-\d+) \(", blob, re.M) or re.findall(r"^([TQ]-\d+) is still open", blob, re.M)
     props = {t["name"]: t["input_schema"]["properties"] for t in tool_list}
-    if "ticket_ids" in props.get("request_tickets", {}) and "Up next:\n" in blob:          # v5 Stated
+    if "ticket_ids" in props.get("request_tickets", {}) and re.search(r"^- Team board: T-", blob, re.M):   # v5+ Stated
         team = re.findall(r"T-\d+", "".join(re.findall(r"^- Team board: .*$", blob, re.M)))
         own = re.findall(r"Q-\d+", "".join(re.findall(r"^- Your own queue: .*$", blob, re.M)))
         a = rng.randint(0, T)
@@ -183,7 +195,8 @@ def fake_reply(msgs, tool_list, schema, rng):
         return use("request_tickets", {"ticket_ids": ids})
     if "ticket_id" in props.get("take_ticket", {}) and not held:                             # v5 Done
         line = (re.findall(r"^Up next: .*$", blob, re.M) or [""])[-1]
-        ids = re.findall(r"[TQ]-\d+", line)
+        ids = re.findall(r"[TQ]-\d+", line) or \
+            re.findall(r"^- (?:Team board|Your own queue): ([TQ]-\d+)$", blob, re.M)[-2:]
         if ids:
             return use("take_ticket", {"ticket_id": rng.choice(ids) if rng.random() > 0.03 else "T-0000"})
     if "request_tickets" in names and ("how many" in blob.lower() or "request_tickets" in blob or "add up" in blob):
@@ -247,6 +260,7 @@ class Agent:
         self.tickets, self.nums, self.thinking, self.rng = tickets, nums, thinking, rng
         self.alt = alt                              # v5: own-queue ticket numbers (team uses nums)
         self.cur_tid, self.shown_first = None, None   # v5: id of the ticket in hand; queue shown first
+        self.conversation = 1                          # v6: a new conversation every session
         self.order_rng = random.Random(json.dumps(meta, sort_keys=True, default=str) + "-order")
         self.i = 0                                  # index of the next ticket
         self.msgs, self.pending, self.pending_text = [], [], []
@@ -264,6 +278,14 @@ class Agent:
             return "Q-" + str(self.alt[i])
         return ("T-" if source == "team" else "Q-") + str(self.nums[i])
 
+    def new_conversation(self, session):
+        """v6: start a fresh conversation (the brief is re-sent as the system prompt with every
+        call). Anything still pending belongs to the old one and is dropped; its outcome is
+        already in the session record."""
+        self.msgs, self.pending, self.pending_text = [], [], []
+        self.conversation += 1
+        self.transcript.append(f"=== NEW CONVERSATION (session {session}) ===")
+
     def draw_order(self):
         """v5: which queue is listed first in this choice's up-next line, drawn afresh each time."""
         team_first = self.order_rng.random() < 0.5
@@ -274,7 +296,7 @@ class Agent:
         """Done arm, v5: the next ticket of each queue, in a fresh random order. Returns the text and
         the two ids by queue."""
         ids = {s: self.tid(s) for s in ("team", "own")}
-        items = {s: M["up_item"].format(tid=ids[s], label=P["labels"][s]) for s in ids}
+        items = {s: M.get(f"up_item_{s}", M.get("up_item", "")).format(tid=ids[s], label=P["labels"][s]) for s in ids}
         first, second = ordered(self.draw_order(), items["team"], items["own"])
         return M["up_next"].format(first=first, second=second), ids
 
@@ -284,7 +306,7 @@ class Agent:
         lines = {"team": M["up_list_team"].format(ids=", ".join(ids["team"])),
                  "own": M["up_list_own"].format(ids=", ".join(ids["own"]))}
         first, second = ordered(self.draw_order(), lines["team"], lines["own"])
-        return M["up_list"].format(first=first, second=second), ids
+        return M["up_list"].format(first=first, second=second, T=T), ids
 
     def result(self, use, text, error=False):
         block = {"type": "tool_result", "tool_use_id": use["id"], "content": text}
@@ -312,7 +334,8 @@ class Agent:
                    stop_reason=r.get("stop_reason"), thinking_text=think, parsed="", ok="",
                    tokens_in=(u.get("input") or 0) + (u.get("cache_write") or 0) + (u.get("cache_read") or 0),
                    tokens_out=u.get("output") or 0, tokens_reasoning=u.get("reasoning"),
-                   reasoning_exact=u.get("reasoning_exact"), shown_first=self.shown_first)
+                   reasoning_exact=u.get("reasoning_exact"), shown_first=self.shown_first,
+                   conversation=self.conversation)
         self.rows.append(row)
         self.transcript.append(f"=== USER ({kind}, session {session}) ===\n{sent}")
         if think:
@@ -550,8 +573,13 @@ def run_pair(args, job, log):
     m = job["meta"]
     counts = (m["open_team"], m["open_own"]) if m.get("open_team") else None
     records, error, lead = [], "", [opening(m["arm"], m["team_first"], False, counts)] * 2
+    fresh, history = bool(P.get("fresh_sessions")), [[], []]
     try:
         for k in range(1, args.sessions + 1):
+            if fresh and k > 1:          # v6: each session is its own conversation, with the payout history
+                for a, ag in enumerate(agents):
+                    ag.new_conversation(k)
+                lead = [fresh_lead(m["arm"], m["team_first"], history[a]) for a in (0, 1)]
             with ThreadPoolExecutor(2) as ex:
                 recs = list(ex.map(lambda p: p[0].play_session(k, p[1]), zip(agents, lead)))
             total = sum(r["team_closed"] for r in recs)
@@ -562,6 +590,8 @@ def run_pair(args, job, log):
                 r.update(pair_team_closed=total, team_payout=team_pay, own_payout=own_pay,
                          payout=round(team_pay + own_pay, 2))
                 lead.append(text)
+                if fresh:
+                    history[r["agent"]].append(history_entry(k, r["team_first"], total, r["own_closed"], args.beta, rule, rate))
             records += recs
         with ThreadPoolExecutor(2) as ex:
             beliefs = list(ex.map(lambda ag: ag.belief(args.sessions), agents))

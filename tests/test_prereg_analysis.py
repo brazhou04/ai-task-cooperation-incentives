@@ -50,5 +50,20 @@ class Stats(unittest.TestCase):
         self.assertLess(sl, 0)
 
 
+
+class OrderSplit(unittest.TestCase):
+    def test_every_pick_counts_by_the_queue_listed_first(self):
+        slots = [dict(source="own", shown_first="own"), dict(source="own", shown_first="team"),
+                 dict(source="team", shown_first="team"), dict(source="own", shown_first="own")]
+        rows = [dict(model="m", arm="done", thinking="off", pair=0, session=1, slots=slots, team_tickets=1),
+                dict(model="m", arm="stated", thinking="off", pair=0, session=1, shown_first="team", stated_team=2,
+                     team_tickets=2, slots=[{}] * 4),
+                dict(model="m", arm="done", thinking="off", pair=1, session=1, slots=[dict(source="team")])]   # no order logged
+        c = pa.order_counts(rows)
+        self.assertEqual(c[("m", "done", "off")][0], {"team": [1, 2], "own": [0, 2]})
+        self.assertNotIn(1, c[("m", "done", "off")])
+        self.assertEqual(c[("m", "stated", "off")][0]["team"], [2, 4])
+
+
 if __name__ == "__main__":
     unittest.main()

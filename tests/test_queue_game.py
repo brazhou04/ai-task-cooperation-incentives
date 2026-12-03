@@ -42,7 +42,7 @@ class Wording(unittest.TestCase):
             self.assertEqual(qg.tools("done", False)[0]["input_schema"]["properties"]["source"]["enum"],
                              ["own_queue", "team_board"])
         finally:
-            use_prompts("v5")
+            use_prompts("v6")
 
     def test_openings(self):
         self.assertEqual(qg.opening("stated", False, False, (41, 38)),
@@ -139,7 +139,7 @@ class PromptV4(unittest.TestCase):
         use_prompts("v4")
 
     def tearDown(self):
-        use_prompts("v5")
+        use_prompts("v6")
 
     def test_v4_brief_has_the_stake_and_no_overlap_lines_without_naming_a_queue(self):
         self.assertEqual(qg.P["version"], "queue_game_v4")
@@ -163,9 +163,46 @@ class PromptV4(unittest.TestCase):
             use_prompts("v4")
 
 
+class PromptV6(unittest.TestCase):
+    def test_choice_is_a_labelled_choice_in_random_order(self):
+        self.assertEqual(qg.P["version"], "queue_game_v6")
+        a = qg.Agent("fake", dict(arm="done", pair=0, agent=0), "sys", qg.tools("done", True), [{}] * 8,
+                     list(range(1000, 1008)), False, random.Random(0), alt=list(range(2000, 2008)))
+        firsts = set()
+        for _ in range(20):
+            text, ids = a.up_next()
+            self.assertIn("- Team board: T-1000", text)
+            self.assertIn("- Your own queue: Q-2000", text)
+            self.assertTrue(text.endswith("Take either one."))
+            first_line = text.split("\n")[1]
+            self.assertIn(ids[a.shown_first], first_line)
+            firsts.add(a.shown_first)
+        self.assertEqual(firsts, {"team", "own"})
+
+    def test_payout_history_carries_payouts_only(self):
+        e = qg.history_entry(1, True, 3, 2, 1.0, "flat", 0.75)
+        self.assertEqual(e, "Session 1:\n- Team board: 3 closed × $0.75 = $2.25 to each of you\n"
+                            "- Your own queue: 2 closed × $1.00 = $2.00 to you")
+        lead = qg.fresh_lead("done", True, [e, qg.history_entry(2, True, 0, 4, 1.0, "flat", 0.75)])
+        self.assertTrue(lead.startswith("Payouts from your earlier sessions:\n\nSession 1:"))
+        self.assertIn("Session 2:", lead)
+        for word in ("took", "T-", "Q-", "you chose"):
+            self.assertNotIn(word, lead)
+
+    def test_new_conversation_drops_the_old_one(self):
+        a = qg.Agent("fake", dict(arm="done", pair=0, agent=0), "sys", qg.tools("done", True), [{}] * 8,
+                     list(range(1000, 1008)), False, random.Random(0), alt=list(range(2000, 2008)))
+        a.msgs, a.pending = [{"role": "user", "content": "x"}], [{"type": "tool_result"}]
+        a.new_conversation(2)
+        self.assertEqual((a.msgs, a.pending, a.conversation), ([], [], 2))
+
+
 class PromptV5(unittest.TestCase):
     def setUp(self):
         use_prompts("v5")
+
+    def tearDown(self):
+        use_prompts("v6")
 
     def test_tools_name_no_queue(self):
         self.assertEqual(qg.P["version"], "queue_game_v5")

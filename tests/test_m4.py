@@ -22,7 +22,7 @@ class Replay(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
-        qg.load_prompts(os.path.join(ROOT, "prompts", "queue_game_v5.json"))
+        qg.load_prompts(os.path.join(ROOT, "prompts", "queue_game_v6.json"))
 
     def rebuild(self, arm, pair, agent, edit, k=3):
         key = lambda r: (r["arm"], r["thinking"], r["pair"], r["agent"]) == (arm, "off", pair, agent)

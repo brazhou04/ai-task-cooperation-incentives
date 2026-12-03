@@ -99,6 +99,13 @@ The order is set by pair number (`tool_team_first`, pairs 0 to 5 vs 6 to 11 in e
   - deal with repetition: fewer sessions, or a fresh conversation per session with only the payout carried over.
 - See NOTES.md section 4.
 
+## Decided and built (2026-12-03, Dorian): prompt v6
+
+- **Wording:** the next ticket of each queue is shown on its own labelled line ("- Team board: T-4821" / "- Your own queue: Q-1937"), followed by "Take either one." Stated: the next 4 of each queue, then "Request any 4 of them, from either queue." The order of the lines is still drawn for every choice and logged.
+- **Fresh conversations:** every session is a new conversation, carrying over only the itemised payouts of earlier sessions.
+- **Measure:** total team tickets per session (all picks) stays primary; the split by the queue listed first is a pre-registered secondary.
+- **Check:** a 1-pair check on both models is next.
+
 ## Recommendation
 
 - Run M4 with `order_flip` on the pilot data (a few dollars), then adopt **C + B**:

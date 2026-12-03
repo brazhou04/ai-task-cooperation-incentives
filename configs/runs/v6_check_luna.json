@@ -1,0 +1,22 @@
+{
+ "name": "v6_check_luna",
+ "confirmatory": false,
+ "purpose": "Exploratory check of prompt v6 (labelled choice by ticket id, order drawn per choice, a fresh conversation per session; docs/decisions/2026-12-02-option-order-confound.md) on GPT-6 Luna, matched to the v4 check: 1 pair per condition, medium tier, the same pair number. Does the labelled wording cut position-following, and do choices now change across sessions?",
+ "args": {
+  "model": "gpt-6-luna",
+  "prompts": "prompts/queue_game_v6.json",
+  "tiers": "medium",
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": 1,
+  "sessions": 7,
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "workers": 4,
+  "seed": 0,
+  "max_cost": 1.0,
+  "out": "results/v6_check_luna/v6_check_luna"
+ }
+}

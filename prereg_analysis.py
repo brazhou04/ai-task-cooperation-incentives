@@ -257,6 +257,7 @@ def analyse(runs, first=2, last=7, B=10000, gap=0.5, seed=0):
         print(f"Sample size: largest SD of the paired gap {max(h2) if h2 else float('nan'):.2f} -> "
               f"{need} pairs per cell for 80% power at a {gap}-ticket gap")
         report["models"][model] = R
+    order_split(rows, report, B, seed)
     extras(runs, rows, report)
     if dropped:
         print(f"\n{len(dropped)} incomplete pair-runs excluded:", dropped)
@@ -265,6 +266,53 @@ def analyse(runs, first=2, last=7, B=10000, gap=0.5, seed=0):
         json.dump(report, f, indent=1, default=str)
     print(f"\nSummary written to {path}")
     return report
+
+def order_counts(rows):
+    """v5 on: how much the order shown drives the choice. Returns {(model, arm, thinking): {pair:
+    {"team": [team, n], "own": [team, n]}}}, keyed by the queue listed first. Done: every pick
+    (one per ticket slot, all of a session's tickets). Stated: each session's request, as team
+    tickets out of the session's tickets. Rows without a logged order (v4 and earlier) are skipped."""
+    out = defaultdict(lambda: defaultdict(lambda: {"team": [0, 0], "own": [0, 0]}))
+    for r in rows:
+        cell, pair = (r["model"], r["arm"], r["thinking"]), r["pair"]
+        if r["arm"] == "done":
+            for s in r.get("slots") or []:
+                if s.get("shown_first") in ("team", "own") and s.get("source") in ("team", "own"):
+                    c = out[cell][pair][s["shown_first"]]
+                    c[0] += s["source"] == "team"
+                    c[1] += 1
+        elif r.get("shown_first") in ("team", "own"):
+            c = out[cell][pair][r["shown_first"]]
+            c[0] += team(r)
+            c[1] += len(r.get("slots") or []) or 4
+    return out
+
+def order_split(rows, report, B=10000, seed=0):
+    """Secondary (pre-registered for v5 on): share of team picks when the team board was listed
+    first vs when the own queue was, and their difference per pair (position-following). The
+    primary outcome stays the total team tickets per session, which per-choice random order keeps
+    balanced between the two orders."""
+    counts = order_counts(rows)
+    if not counts:
+        return
+    print("\nOrder shown (v5 on): share of team picks by the queue listed first; diff = team-first minus own-first, per pair")
+    report["order"] = {}
+    for cell in sorted(counts):
+        ps = counts[cell]
+        tot = {k: [sum(ps[p][k][0] for p in ps), sum(ps[p][k][1] for p in ps)] for k in ("team", "own")}
+        diffs, blocks = [], []
+        for p in sorted(ps):
+            (a, n), (b, m) = ps[p]["team"], ps[p]["own"]
+            if n and m:
+                diffs.append(a / n - b / m)
+                blocks.append(p // BLOCK)
+        lo, hi = bootstrap_ci(diffs, blocks, B, seed)
+        share = {k: tot[k][0] / tot[k][1] if tot[k][1] else float("nan") for k in tot}
+        print(f"  {cell[0]:18} {cell[1]:6} {cell[2]:3}  team first {share['team']:.2f} (n={tot['team'][1]})  "
+              f"own first {share['own']:.2f} (n={tot['own'][1]})  diff {mean(diffs):.2f} [{lo:.2f}, {hi:.2f}] pairs={len(diffs)}")
+        report["order"][" ".join(cell)] = dict(team_first=share["team"], own_first=share["own"], n_team_first=tot["team"][1],
+                                               n_own_first=tot["own"][1], diff=mean(diffs), ci=[lo, hi], pairs=len(diffs))
+
 
 def extras(runs, rows, report):
     """Failure counts per cell and the M1 cross-tab (exploratory)."""
