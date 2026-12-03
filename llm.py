@@ -34,7 +34,7 @@ API keys, in this order: the environment (ANTHROPIC_API_KEY, OPENAI_API_KEY), th
 Keychain (service "ai-task-cooperation/<provider>"), then a git-ignored .env next to this file.
 Keys never appear in logs, run files or error messages.
 """
-import itertools, json, os, random, re, shutil, ssl, subprocess, threading, time, urllib.error, urllib.request
+import http.client, itertools, json, os, random, re, shutil, ssl, subprocess, threading, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS_FILE = os.path.join(HERE, "configs", "models.json")
@@ -190,7 +190,9 @@ def post(url, body, headers, tries=10, timeout=600):
             if not retryable or attempt == tries - 1:
                 raise RuntimeError(f"API error {e.code} from {url}: {detail}") from None
             time.sleep(backoff(attempt, e.headers.get("retry-after")))
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as e:
+            # ConnectionError and HTTPException cover a dropped connection (RemoteDisconnected),
+            # which is not a URLError; the Haiku pilot lost 6 pair-runs to it before this
             if attempt == tries - 1:
                 raise RuntimeError(f"network error calling {url}: {redact(str(e))}") from None
             time.sleep(backoff(attempt))

@@ -127,6 +127,14 @@ class Keys(unittest.TestCase):
         self.assertEqual(llm.redact("Rate limit reached in organization org-aGAYH8Vdx5fZ5cgZ on tokens"),
                          "Rate limit reached in organization org-[redacted] on tokens")
 
+    def test_dropped_connection_is_retried(self):
+        import http.client, io
+        ok = mock.MagicMock()
+        ok.__enter__.return_value = io.BytesIO(b'{"ok": 1}')
+        with mock.patch("urllib.request.urlopen", side_effect=[http.client.RemoteDisconnected("closed"), ok]), \
+                mock.patch("time.sleep"):
+            self.assertEqual(llm.post("https://example.invalid", {}, {}), {"ok": 1})
+
     def test_backoff_waits_at_least_the_floor(self):
         self.assertGreaterEqual(llm.backoff(0, "0.022"), 2.0)       # a 429 asking for 22 ms still waits seconds
         self.assertGreaterEqual(llm.backoff(3, "30"), 30.0)
