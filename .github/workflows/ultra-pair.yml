@@ -1,0 +1,66 @@
+name: One matched Ultra pair
+on:
+  workflow_call:
+    inputs:
+      pair_index:
+        required: true
+        type: number
+      resume_run:
+        required: false
+        type: string
+        default: ''
+      quality_gate:
+        required: true
+        type: boolean
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      OUT: results/ultra_pair_${{ inputs.pair_index }}
+      PAIR_INDEX: ${{ inputs.pair_index }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore this pair if a checkpoint exists
+        if: inputs.resume_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESUME_RUN: ${{ inputs.resume_run }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESUME_RUN/artifacts" --paginate > /tmp/artifacts.json
+          if jq -e --arg name "ultra-pair-$PAIR_INDEX" '.artifacts[] | select(.name == $name and .expired == false)' /tmp/artifacts.json > /dev/null; then
+            gh run download "$RESUME_RUN" --name "ultra-pair-$PAIR_INDEX" --dir "$OUT"
+          fi
+      - name: Prepare data and isolated grader
+        run: |
+          mkdir -p data/livecodebench
+          curl --fail --location --retry 3 -o data/livecodebench/test5.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test5.jsonl
+          curl --fail --location --retry 3 -o data/livecodebench/test6.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test6.jsonl
+          python -I lcb.py --build
+          docker pull python:3.12-slim
+      - name: Calibrate and run the matched pair with native reasoning
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -I run_incentives.py --config configs/openrouter_ultra_expansion.json --pair-index "$PAIR_INDEX" --out "$OUT"
+      - name: Audit structure and the initial scale gate
+        env:
+          QUALITY_GATE: ${{ inputs.quality_gate }}
+        run: |
+          python -I audit_incentives.py "$OUT"
+          python -I scripts/check_ultra_gate.py "$OUT" --strict "$QUALITY_GATE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ultra-pair-${{ inputs.pair_index }}
+          path: ${{ env.OUT }}
+          retention-days: 30
+          if-no-files-found: warn

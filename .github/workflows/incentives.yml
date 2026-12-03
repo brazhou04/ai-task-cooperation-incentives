@@ -1,65 +1,35 @@
-name: OpenRouter incentives pilot
+name: Nemotron Ultra 12-pair expansion
 on:
   workflow_dispatch:
     inputs:
-      phase:
-        description: Validation or matched pilot
-        required: true
-        default: calibration
-        type: choice
-        options: [calibration, pilot]
       resume_run:
-        description: Prior run ID to restore checkpoints from (optional)
+        description: Previous Ultra expansion run to restore (optional)
         required: false
         default: ''
-  push:
-    branches: [openrouter-incentives]
-    paths: ['.github/workflows/incentives.yml']
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: openrouter-incentives
+  group: nemotron-ultra-incentives-expansion
   cancel-in-progress: false
 jobs:
-  pilot:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Restore checkpoints
-        if: inputs.resume_run != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RESUME_RUN: ${{ inputs.resume_run }}
-        run: gh run download "$RESUME_RUN" --name incentives-checkpoints --dir results/openrouter_pilot
-      - name: Prepare dataset and isolated grader
-        run: |
-          mkdir -p data/livecodebench
-          curl --fail --location --retry 3 -o data/livecodebench/test5.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test5.jsonl
-          curl --fail --location --retry 3 -o data/livecodebench/test6.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test6.jsonl
-          python -I lcb.py --build
-          docker pull python:3.12-slim
-      - name: Run approved zero-cost model
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          PHASE: ${{ inputs.phase }}
-        run: |
-          if [ "$PHASE" != pilot ]; then
-            python -I run_incentives.py --calibration-only
-          else
-            python -I run_incentives.py
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: incentives-checkpoints
-          path: results/openrouter_pilot
-          retention-days: 1
-
+  validation:
+    uses: ./.github/workflows/ultra-pair.yml
+    with:
+      pair_index: 0
+      resume_run: ${{ inputs.resume_run }}
+      quality_gate: true
+    secrets: inherit
+  expansion:
+    needs: validation
+    strategy:
+      max-parallel: 1
+      fail-fast: true
+      matrix:
+        pair: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    uses: ./.github/workflows/ultra-pair.yml
+    with:
+      pair_index: ${{ matrix.pair }}
+      resume_run: ${{ inputs.resume_run }}
+      quality_gate: false
+    secrets: inherit

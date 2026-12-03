@@ -154,3 +154,12 @@ supersede the historical wording bans only for this experiment. The model is fix
 at `nvidia/nemotron-3.5-lightning:free`, native reasoning enabled, with no paid or
 alternate-model fallback. GitHub Actions secret upload and free isolated pilot runs
 were explicitly approved. Push only to the user's fork; do not open an upstream PR.
+
+## Scoped exception: user-requested Ultra expansion
+
+The user explicitly authorized twelve matched incentive pairs with Nemotron 3 Ultra.
+On codex/nemotron-ultra-expansion, configs/openrouter_ultra_expansion.json pins
+nvidia/nemotron-3-ultra-550b-a55b:free with native reasoning. This supersedes the
+Lightning-only restriction for this expansion. Free-only routing, isolated grading,
+immutable provenance and the initial quality gate remain required. See the dated
+Ultra expansion decision record. Push and run only in the user's fork.

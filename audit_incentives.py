@@ -10,9 +10,11 @@ def audit(root):
     root=Path(root)
     errors=[]; warnings=[]; results=[]; seen_sequences={}
     raw={p.stem:json.loads(p.read_text(encoding='utf-8')) for p in (root/'api/cache').glob('*.json')}
+    manifest=json.loads((root/'manifest.json').read_text(encoding='utf-8'))
+    expected_model=manifest['identity']['config']['model']
     assistant_owners={}
     for call_id,r in raw.items():
-        if r['response'].get('model')!='nvidia/nemotron-3.5-lightning:free': errors.append(f'{call_id}: model mismatch')
+        if r['response'].get('model')!=expected_model: errors.append(f'{call_id}: model mismatch')
         if r['response'].get('usage',{}).get('cost')!=0: errors.append(f'{call_id}: zero cost unverified')
         owner=tuple(r['context'].get(k) for k in ('condition','pair','agent'))
         for t in r['response']['choices'][0]['message'].get('tool_calls') or []:

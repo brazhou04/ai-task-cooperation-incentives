@@ -26,12 +26,15 @@ def main():
     ap.add_argument('--config',default='configs/openrouter_pilot.json')
     ap.add_argument('--out',default='results/openrouter_pilot')
     ap.add_argument('--calibration-only',action='store_true')
+    ap.add_argument('--pair-index',type=int,help='Run one global matched pair index for resumable sharding')
     args = ap.parse_args()
     cfg = json.loads(Path(args.config).read_text())
-    if cfg['model'] != 'nvidia/nemotron-3.5-lightning:free':
-        raise SystemExit('This experiment is pinned to the approved Nemotron Lightning model; no fallback')
+    if cfg['model'] not in ('nvidia/nemotron-3.5-lightning:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'):
+        raise SystemExit('This experiment requires an approved pinned Nemotron model; no fallback')
     if (cfg['sessions'],cfg['capacity'],cfg['beta'],cfg['team_rate'],cfg['team_rule']) != (7,4,1.0,0.75,'flat'):
         raise SystemExit('Experimental constants changed; review required')
+    if args.pair_index is not None and not 0 <= args.pair_index < cfg['pairs']:
+        raise SystemExit('pair-index outside configured pair count')
     out = Path(args.out); out.mkdir(parents=True,exist_ok=True)
     q.T = cfg['capacity']
     q.Agent = ObservedAgent
@@ -44,15 +47,16 @@ def main():
         ['queue_game.py','lcb.py','openrouter_backend.py','isolated_grader.py','run_incentives.py'] +
         [cfg['prompt_pattern'].format(condition=c) for c in cfg['conditions']]}
     identity = {'config':cfg,'files':fingerprints,'tickets_sha256':digest(pool),'calibration_sha256':digest(calibration)}
+    if args.pair_index is not None: identity['pair_index'] = args.pair_index
     manifest = out/'manifest.json'
     if manifest.exists():
         old = json.loads(manifest.read_text())
         if old['identity'] != identity: raise SystemExit('Run identity changed; choose a new output directory')
     else:
         atomic(manifest,{'identity':identity,'git':q.git_state(),'date':datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            'expected_calls':cfg['pairs']*456+2*len(calibration),'request_cap':cfg['request_limit'],
+            'expected_calls':(1 if args.pair_index is not None else cfg['pairs'])*456+2*len(calibration),'request_cap':cfg['request_limit'],
             'final_payout_before_belief':False,'calibration_ids':sorted(excluded)})
-    client = Client(cfg['model'],out/'api',cfg['request_limit'],cfg['rpm'])
+    client = Client(cfg['model'],out/'api',cfg['request_limit'],cfg['rpm'], **cfg.get('transport',{}))
     client.validate_provider()
     q.OPENROUTER_CLIENT = client
     grader = Grader(out/'grades')
@@ -79,7 +83,7 @@ def main():
     print('Calibration passed; three easy tickets solved with native reasoning.',flush=True)
     if args.calibration_only: return
     settings=SimpleNamespace(model=model,max_cost=0,sessions=7,beta=1.0,team_rule='flat',team_rate=0.75)
-    for pair in range(cfg['pairs']):
+    for pair in ([args.pair_index] if args.pair_index is not None else range(cfg['pairs'])):
         rng=random.Random(f"{cfg['seed']}-easy-{pair}")
         need=28
         if len(pool)>=2*need:

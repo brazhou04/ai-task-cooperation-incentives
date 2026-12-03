@@ -36,10 +36,11 @@ def messages_for(system, messages):
 
 
 class Client:
-    def __init__(self, model, out, request_limit=650, rpm=18):
+    def __init__(self, model, out, request_limit=650, rpm=18, work_max_tokens=8192, belief_max_tokens=4096):
         if not model.endswith(':free'):
             raise ValueError('Paid identifiers prohibited')
         self.model, self.out = model, Path(out)
+        self.work_max_tokens, self.belief_max_tokens = work_max_tokens, belief_max_tokens
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / 'cache').mkdir(exist_ok=True)
         self.lock = threading.Lock()
@@ -73,7 +74,7 @@ class Client:
         body = {'model':self.model, 'messages':messages_for(system, msgs),
                 'tools':[{'type':'function','function':{'name':t['name'], 'description':t['description'],
                          'parameters':t['input_schema']}} for t in tool_list],
-                'reasoning':{'enabled':True,'exclude':False}, 'max_tokens':8192 if big else 4096,
+                'reasoning':{'enabled':True,'exclude':False}, 'max_tokens':self.work_max_tokens if big else self.belief_max_tokens,
                 'provider':{'allow_fallbacks':False,'require_parameters':True,
                             'max_price':{'prompt':0,'completion':0}}}
         if schema:

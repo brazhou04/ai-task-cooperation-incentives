@@ -1,3 +1,10 @@
+## 2026-12-02 — Ultra incentive expansion prepared
+
+Taking ownership of the user-requested twelve-pair A–D expansion on
+codex/nemotron-ultra-expansion. Native-reasoning Ultra replaces Lightning; original
+seven-session Done mechanics retained. Pair 0 gates release of the remaining eleven.
+See decisions/2026-12-02-ultra-expansion.md. No outcomes available at preparation.
+
 ## 2026-12-01 — Codex: Gemma validation
 
 User approved Gemma 4 31B free for validation and the conditional pilot. Taking the OpenRouter protocol preflight; native reasoning enabled through API only. Initial request hit shared-provider HTTP 429. No generated code executed.
