@@ -198,3 +198,5 @@ No prompts, ticket draws, rewards, session counts or output limits are changed.
 This explicit-medium protocol is the version intended for the report if it validates.
 
 Medium attempt 47227833330 was rejected at both opening calls with HTTP 429 upstream shared-pool overload. No model responses or completed sessions were produced. Preserve its artifacts separately; retry the identical medium protocol with a reduced $3.56 cap, retaining $0.09417728 conservative reservations for the two rejected requests. Combined exposure remains below $5.
+
+Retry 47228256985 also received HTTP 429 upstream shared-pool overload on both opening requests, with zero successful model responses. Both medium attempts are infrastructure failures, excluded from completed replication results. No new usage cost was returned. Four rejected requests retain $0.18835456 conservative reservations; together with the original attempt's $1.336941584 exposure, cumulative conservative exposure is $1.525296144. Original reported successful-response spend remains $1.289852944. Stop retries pending provider recovery; no provider or protocol substitution was made.
