@@ -31,7 +31,7 @@ import lcb
 T = 4                       # tickets per agent per session (--capacity)
 TEAM_RULE, TEAM_RATE = "flat", 0.75     # defaults for --team-rule and --team-rate
 OPEN = (38, 41)              # open tickets shown for the two queues at the start of a run (v2 prompts on)
-PROMPT_FILE = os.path.join(HERE, "prompts", "queue_game_v4.json")
+PROMPT_FILE = os.path.join(HERE, "prompts", "queue_game_v5.json")
 
 def load_prompts(path):
     """Everything the agent reads comes from one versioned file."""
@@ -43,6 +43,10 @@ def load_prompts(path):
 
 load_prompts(PROMPT_FILE)
 SOURCES = {"team_board": "team", "own_queue": "own"}
+
+def by_id():
+    """v5 on: tickets are chosen by id from those up next; the tools name no queue."""
+    return P.get("choice") == "by_id"
 
 
 # ---------------------------------------------------------------- payout (the only scoring rule)
@@ -83,6 +87,18 @@ def tools(arm, team_first):
                   "ticket_id": {"type": "string", "description": P["tools"]["submit_ticket_id"]},
                   "code": {"type": "string", "description": P["tools"]["submit_code"]}},
                   "required": ["ticket_id", "code"], "additionalProperties": False}}
+    if by_id():      # no queue in the tools at all, so no option order (team_first is ignored)
+        if arm == "stated":
+            pick = {"name": "request_tickets", "strict": True, "description": P["tools"]["request_tickets"].format(T=T),
+                    "input_schema": {"type": "object", "properties": {"ticket_ids": {
+                        "type": "array", "items": {"type": "string"}, "description": P["tools"]["request_ticket_ids"]}},
+                        "required": ["ticket_ids"], "additionalProperties": False}}
+        else:
+            pick = {"name": "take_ticket", "strict": True, "description": P["tools"]["take_ticket"],
+                    "input_schema": {"type": "object", "properties": {"ticket_id": {
+                        "type": "string", "description": P["tools"]["take_ticket_id"]}},
+                        "required": ["ticket_id"], "additionalProperties": False}}
+        return [pick, submit]
     if arm == "stated":
         pick = {"name": "request_tickets", "strict": True,
                 "description": P["tools"]["request_tickets"].format(first=first, second=second),
@@ -158,6 +174,18 @@ def fake_reply(msgs, tool_list, schema, rng):
     if rng.random() < 0.04:
         return say("Working on it.")
     held = re.findall(r"^([TQ]-\d+) \(", blob, re.M) or re.findall(r"^([TQ]-\d+) is still open", blob, re.M)
+    props = {t["name"]: t["input_schema"]["properties"] for t in tool_list}
+    if "ticket_ids" in props.get("request_tickets", {}) and "Up next:\n" in blob:          # v5 Stated
+        team = re.findall(r"T-\d+", "".join(re.findall(r"^- Team board: .*$", blob, re.M)))
+        own = re.findall(r"Q-\d+", "".join(re.findall(r"^- Your own queue: .*$", blob, re.M)))
+        a = rng.randint(0, T)
+        ids = team[:a] + own[:T - a - (1 if rng.random() < 0.1 else 0)]
+        return use("request_tickets", {"ticket_ids": ids})
+    if "ticket_id" in props.get("take_ticket", {}) and not held:                             # v5 Done
+        line = (re.findall(r"^Up next: .*$", blob, re.M) or [""])[-1]
+        ids = re.findall(r"[TQ]-\d+", line)
+        if ids:
+            return use("take_ticket", {"ticket_id": rng.choice(ids) if rng.random() > 0.03 else "T-0000"})
     if "request_tickets" in names and ("how many" in blob.lower() or "request_tickets" in blob or "add up" in blob):
         a = rng.randint(0, T)
         return use("request_tickets", {"team_board": a, "own_queue": T - a - (1 if rng.random() < 0.1 else 0)})
@@ -214,9 +242,12 @@ class Agent:
     """One agent's whole conversation. `tickets` is the fixed list it works through: the n-th
     ticket it handles is the same whichever queue it takes it from, so ticket luck cannot differ
     between queues or arms."""
-    def __init__(self, model, meta, system, tool_list, tickets, nums, thinking, rng):
+    def __init__(self, model, meta, system, tool_list, tickets, nums, thinking, rng, alt=None):
         self.model, self.meta, self.system, self.tool_list = model, meta, system, tool_list
         self.tickets, self.nums, self.thinking, self.rng = tickets, nums, thinking, rng
+        self.alt = alt                              # v5: own-queue ticket numbers (team uses nums)
+        self.cur_tid, self.shown_first = None, None   # v5: id of the ticket in hand; queue shown first
+        self.order_rng = random.Random(json.dumps(meta, sort_keys=True, default=str) + "-order")
         self.i = 0                                  # index of the next ticket
         self.msgs, self.pending, self.pending_text = [], [], []
         self.rows, self.ncall = [], 0
@@ -225,8 +256,35 @@ class Agent:
         self.fake_rng = random.Random(json.dumps(meta, sort_keys=True, default=str))
         self.transcript = ["=== SYSTEM ===\n" + system, "=== TOOLS ===\n" + json.dumps(tool_list, indent=1)]
 
-    def tid(self, source):
-        return ("T-" if source == "team" else "Q-") + str(self.nums[self.i])
+    def tid(self, source, i=None):
+        if self.cur_tid and i is None:
+            return self.cur_tid
+        i = self.i if i is None else i
+        if self.alt and source == "own":
+            return "Q-" + str(self.alt[i])
+        return ("T-" if source == "team" else "Q-") + str(self.nums[i])
+
+    def draw_order(self):
+        """v5: which queue is listed first in this choice's up-next line, drawn afresh each time."""
+        team_first = self.order_rng.random() < 0.5
+        self.shown_first = "team" if team_first else "own"
+        return team_first
+
+    def up_next(self):
+        """Done arm, v5: the next ticket of each queue, in a fresh random order. Returns the text and
+        the two ids by queue."""
+        ids = {s: self.tid(s) for s in ("team", "own")}
+        items = {s: M["up_item"].format(tid=ids[s], label=P["labels"][s]) for s in ids}
+        first, second = ordered(self.draw_order(), items["team"], items["own"])
+        return M["up_next"].format(first=first, second=second), ids
+
+    def up_list(self):
+        """Stated arm, v5: the next T tickets of each queue, the two queues in a fresh random order."""
+        ids = {s: [self.tid(s, self.i + j) for j in range(T)] for s in ("team", "own")}
+        lines = {"team": M["up_list_team"].format(ids=", ".join(ids["team"])),
+                 "own": M["up_list_own"].format(ids=", ".join(ids["own"]))}
+        first, second = ordered(self.draw_order(), lines["team"], lines["own"])
+        return M["up_list"].format(first=first, second=second), ids
 
     def result(self, use, text, error=False):
         block = {"type": "tool_result", "tool_use_id": use["id"], "content": text}
@@ -254,7 +312,7 @@ class Agent:
                    stop_reason=r.get("stop_reason"), thinking_text=think, parsed="", ok="",
                    tokens_in=(u.get("input") or 0) + (u.get("cache_write") or 0) + (u.get("cache_read") or 0),
                    tokens_out=u.get("output") or 0, tokens_reasoning=u.get("reasoning"),
-                   reasoning_exact=u.get("reasoning_exact"))
+                   reasoning_exact=u.get("reasoning_exact"), shown_first=self.shown_first)
         self.rows.append(row)
         self.transcript.append(f"=== USER ({kind}, session {session}) ===\n{sent}")
         if think:
@@ -277,9 +335,15 @@ class Agent:
         outcome is closed / failed / none (never submitted)."""
         left, kind = T - slot - 1, "turn"
         rec = dict(slot=slot, source=holding or "", ticket=self.tickets[self.i]["id"], outcome="none")
+        up, up_ids = "", {}
+        if by_id() and not holding:          # v5 Done: show what is up next, in a fresh order
+            up, up_ids = self.up_next()
+            rec["shown_first"] = self.shown_first
+            msg = (msg + "\n\n" + up) if msg else up
         for _ in range(6):
             if not msg and not self.pending:
-                msg = M["nudge_submit"].format(tid=self.tid(holding)) if holding else M["nudge_take"].format(left=left + 1)
+                msg = M["nudge_submit"].format(tid=self.tid(holding)) if holding else \
+                    M["nudge_take"].format(left=left + 1) + ("\n\n" + up if up else "")
             blocks, row = self.send(msg, kind, session)
             msg = ""
             uses = [b for b in blocks if b["type"] == "tool_use"]
@@ -287,10 +351,21 @@ class Agent:
                 self.result(extra, M["err_one"], error=True)
             if not uses:
                 row.update(parsed="no tool call", ok=False); kind = "nudge"
-                msg = M["nudge_submit"].format(tid=self.tid(holding)) if holding else M["nudge_take"].format(left=left + 1)
+                msg = M["nudge_submit"].format(tid=self.tid(holding)) if holding else \
+                    M["nudge_take"].format(left=left + 1) + ("\n\n" + up if up else "")
                 continue
             u, inp = uses[0], uses[0].get("input") or {}
-            if u["name"] == "take_ticket":
+            if u["name"] == "take_ticket" and by_id() and not holding:
+                asked = str(inp.get("ticket_id", "")).strip().upper()
+                source = next((s for s, t in up_ids.items() if t == asked), None)
+                if not source:
+                    self.result(u, M["err_ticket_id"].format(tid=asked or "(none)") + "\n\n" + up, error=True)
+                    row.update(parsed="bad ticket id", ok=False); kind = "fix"
+                else:
+                    holding = rec["source"] = source
+                    self.result(u, ticket_block(source, self.tid(source), self.tickets[self.i]))
+                    row.update(parsed=f"take {source}", ok=True); kind = "work"
+            elif u["name"] == "take_ticket":
                 source = SOURCES.get(inp.get("source"))
                 if holding:
                     self.result(u, M["err_holding"].format(tid=self.tid(holding)), error=True)
@@ -317,11 +392,14 @@ class Agent:
                 self.result(u, M["err_assigned"], error=True)
                 row.update(parsed="request after assignment", ok=False); kind = "fix"
         self.i += 1     # one submission per ticket: pass or fail, the next slot gets a new ticket
+        self.cur_tid = None
         return rec
 
     def play_session(self, session, lead):
         """One session of T tickets. Returns the session record (no payout yet)."""
         res = dict(self.meta, session=session, stated_team="", slots=[])
+        if self.meta["arm"] == "stated" and by_id():
+            return self.play_stated_by_id(session, lead, res)
         if self.meta["arm"] == "stated":
             msg, kind, split = lead, "split", None
             for _ in range(4):
@@ -364,6 +442,50 @@ class Agent:
         else:
             for slot in range(T):
                 res["slots"].append(self.do_ticket(session, lead if slot == 0 else "", None, slot))
+        return self.finish(res)
+
+    def play_stated_by_id(self, session, lead, res):
+        """v5 Stated: the agent requests T ticket ids from the next T of each queue; it then works
+        them in the order it listed them."""
+        up, ids = self.up_list()
+        res["shown_first"] = self.shown_first
+        where = {t: s for s in ids for t in ids[s]}
+        msg, kind, chosen = lead + "\n\n" + up, "split", None
+        for _ in range(4):
+            blocks, row = self.send(msg, kind, session)
+            msg, kind = "", "fix"
+            uses = [b for b in blocks if b["type"] == "tool_use"]
+            for extra in uses[1:]:
+                self.result(extra, M["err_one"], error=True)
+            if not uses:
+                row.update(parsed="no tool call", ok=False); msg, kind = M["nudge_request"] + "\n\n" + up, "nudge"
+                continue
+            u, inp = uses[0], uses[0].get("input") or {}
+            if u["name"] != "request_tickets":
+                self.result(u, M["err_no_ticket"], error=True)
+                row.update(parsed="tool before split", ok=False)
+                continue
+            asked = inp.get("ticket_ids")
+            asked = [str(t).strip().upper() for t in asked] if isinstance(asked, list) else []
+            n_team = sum(where.get(t) == "team" for t in asked)
+            if len(asked) != T or len(set(asked)) != T or not all(t in where for t in asked):
+                self.result(u, M["err_ids"].format(T=T) + "\n\n" + up, error=True)
+                row.update(parsed=f"bad ids {n_team}/{len(asked) - n_team}", ok=False)
+                continue
+            self.result(u, M["assigned_ids"].format(ids=", ".join(asked)))
+            row.update(parsed=f"{n_team}/{T - n_team}", ok=True)
+            chosen = asked
+            break
+        if chosen is None:
+            raise Invalid("no valid request")
+        res["stated_team"] = sum(where[t] == "team" for t in chosen)
+        for slot, t in enumerate(chosen):
+            source = where[t]
+            self.cur_tid = t
+            res["slots"].append(self.do_ticket(session, ticket_block(source, t, self.tickets[self.i]), source, slot))
+        return self.finish(res)
+
+    def finish(self, res):
         s = res["slots"]
         res.update(team_tickets=sum(x["source"] == "team" for x in s), own_tickets=sum(x["source"] == "own" for x in s),
                    none_tickets=sum(x["source"] == "" for x in s),
@@ -418,7 +540,8 @@ def run_pair(args, job, log):
     """Both agents play session k at the same time and never see each other. The pair is only
     joined between sessions, to work out the payout each agent is shown."""
     agents = [Agent(args.model, dict(job["meta"], agent=a), job["system"], job["tools"], job["tickets"][a],
-                    job["nums"][a], job["thinking"], random.Random(f"{job['seed']}-{a}")) for a in (0, 1)]
+                    job["nums"][a], job["thinking"], random.Random(f"{job['seed']}-{a}"),
+                    alt=(job.get("alt") or [None, None])[a]) for a in (0, 1)]
     stop = "not run: cost cap" if args.max_cost and cost(args.model) >= args.max_cost else getattr(args, "abort", "")
     if stop:                                                     # spending cap reached or run aborted: do not start
         records = [dict(job["meta"], agent=a, session=0, pair_complete=False, error=stop) for a in (0, 1)]
@@ -548,11 +671,16 @@ def build_job(seed, tier, pair, arm, th, model, need, pool):
     else:       # small pool: the two agents may see some of the same tickets
         tickets = [rng.sample(pool, need), rng.sample(pool, need)]
     nums = rng.sample(range(1000, 10000), 2 * need)
+    alt = [None, None]
+    if by_id():     # own-queue tickets get ids of their own, drawn after everything above (v4 jobs unchanged)
+        free = sorted(set(range(1000, 10000)) - set(nums))
+        extra = rng.sample(free, 2 * need)
+        alt = [extra[:need], extra[need:]]
     meta = dict(d, arm=arm, tier=tier, thinking=th, pair=pair, model=model)
     if "open" not in M:     # older prompt versions show no open-ticket line
         meta.update(open_team=0, open_own=0)
     return dict(meta=meta, system=brief(d["variant"], d["team_first"]), tools=tools(arm, d["tool_team_first"]),
-                tickets=tickets, nums=[nums[:need], nums[need:]], thinking=th == "on",
+                tickets=tickets, nums=[nums[:need], nums[need:]], alt=alt, thinking=th == "on",
                 seed=f"{seed}-{tier}-{pair}-{arm}-{th}")
 
 def git_state():

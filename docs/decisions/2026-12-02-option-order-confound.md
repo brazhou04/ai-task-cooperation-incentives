@@ -77,6 +77,18 @@ The order is set by pair number (`tool_team_first`, pairs 0 to 5 vs 6 to 11 in e
 - The `own_team` edit tests the repetition directly.
 - Together they say whether C alone is enough, or whether the repetition needs its own fix, such as fewer sessions or a fresh conversation per session with only the payout summary carried over.
 
+## Built (2026-12-02): prompt v5
+
+`prompts/queue_game_v5.json`, now the default.
+- **Tools:** they name no queue (`take_ticket(ticket_id)`, `request_tickets(ticket_ids)`), so they are identical for every pair.
+- **Done:** before every choice the agent reads one line, "Up next: T-4821 (team board), Q-1937 (your own queue)."
+- **Stated:** at the start of each session it reads the next 4 ids of each queue on two lines.
+- **Order:** the order of the two queues in those lines is drawn afresh for every choice and logged per call (`shown_first`) and per ticket slot, so order effects can be estimated (option E).
+- **Ids:** own-queue tickets get ids of their own (team T-, own Q-). Only ids are shown before a choice, never the problem.
+- **Unchanged:** the brief and the payout keep v4's per-pair queue order.
+- **M4 is v4-only:** it refuses v5 runs.
+- **Tested:** on the stand-in model. Not yet run on a real model.
+
 ## Recommendation
 
 - Run M4 with `order_flip` on the pilot data (a few dollars), then adopt **C + B**:

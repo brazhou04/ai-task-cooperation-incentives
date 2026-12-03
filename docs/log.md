@@ -2,6 +2,12 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-03, Dorian (with Claude)
+
+- **Built:** prompt v5 (option-order fix C plus B): choice by ticket id from an "up next" line whose queue order is drawn per choice and logged (`shown_first`); tools name no queue. Default prompt now v5. Tested on the stand-in model only.
+- **Done:** Ollama uninstalled (with its model data). M5 coding run on both v4 pilots (results in `results/m5_v4/`).
+- **Next:** 1-pair v5 checks on both models, then a 12-pair v5 pilot (needs a go-ahead: API money).
+
 ## 2026-12-02 (late night), Dorian (with Claude)
 
 - **Decisions (chat notes):** no local open model (too slow on a laptop; the Ollama backend stays in `llm.py`, unused; Qwen configs removed); budget ceiling $50 per platform, target about $30 each; no PR sign-off for this registration (time). Recorded in the pre-registration draft, section 8.

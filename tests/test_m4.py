@@ -12,7 +12,9 @@ class Replay(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.prefix = os.path.join(cls.tmp.name, "r")
         subprocess.run([sys.executable, "-I", os.path.join(ROOT, "queue_game.py"), "--model", "fake", "--tiers", "medium",
-                        "--pairs", "2", "--sessions", "3", "--out", cls.prefix], check=True, capture_output=True)
+                        "--pairs", "2", "--sessions", "3", "--prompts", os.path.join(ROOT, "prompts", "queue_game_v4.json"),
+                        "--out", cls.prefix], check=True, capture_output=True)
+        qg.load_prompts(os.path.join(ROOT, "prompts", "queue_game_v4.json"))
         cls.meta = json.load(open(cls.prefix + "_run.json"))
         cls.calls = qg.read_jsonl(cls.prefix + "_calls.jsonl")
         cls.sess = [r for r in qg.read_jsonl(cls.prefix + "_sessions.jsonl") if r.get("session")]
@@ -20,6 +22,7 @@ class Replay(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+        qg.load_prompts(os.path.join(ROOT, "prompts", "queue_game_v5.json"))
 
     def rebuild(self, arm, pair, agent, edit, k=3):
         key = lambda r: (r["arm"], r["thinking"], r["pair"], r["agent"]) == (arm, "off", pair, agent)

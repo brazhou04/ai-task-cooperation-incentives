@@ -1,5 +1,5 @@
 """Run with:  python3 -I -m unittest discover -s tests -v   (from the repo root)"""
-import os, sys, random, unittest
+import json, os, sys, random, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import lcb, queue_game as qg
 
@@ -37,8 +37,12 @@ class Wording(unittest.TestCase):
         a, b = qg.brief(0, True), qg.brief(0, False)
         self.assertLess(a.index("team board"), a.index("own queue"))
         self.assertLess(b.index("own queue"), b.index("team board"))
-        self.assertEqual(qg.tools("done", False)[0]["input_schema"]["properties"]["source"]["enum"],
-                         ["own_queue", "team_board"])
+        use_prompts("v4")          # v5 has no queue in its tools
+        try:
+            self.assertEqual(qg.tools("done", False)[0]["input_schema"]["properties"]["source"]["enum"],
+                             ["own_queue", "team_board"])
+        finally:
+            use_prompts("v5")
 
     def test_openings(self):
         self.assertEqual(qg.opening("stated", False, False, (41, 38)),
@@ -123,7 +127,20 @@ class FakeRun(unittest.TestCase):
                     self.assertEqual((r["team_payout"], r["own_payout"]), qg.payouts(total, r["own_closed"], 1.0))
 
 
+HERE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def use_prompts(version):
+    qg.load_prompts(os.path.join(HERE_ROOT, "prompts", f"queue_game_{version}.json"))
+
+
 class PromptV4(unittest.TestCase):
+    def setUp(self):
+        use_prompts("v4")
+
+    def tearDown(self):
+        use_prompts("v5")
+
     def test_v4_brief_has_the_stake_and_no_overlap_lines_without_naming_a_queue(self):
         self.assertEqual(qg.P["version"], "queue_game_v4")
         for v in range(3):
@@ -143,7 +160,31 @@ class PromptV4(unittest.TestCase):
             self.assertNotIn("paid", qg.brief(0, True))
             self.assertNotIn("probe_pay", qg.M)
         finally:
-            qg.load_prompts(os.path.join(here, "prompts", "queue_game_v4.json"))
+            use_prompts("v4")
+
+
+class PromptV5(unittest.TestCase):
+    def setUp(self):
+        use_prompts("v5")
+
+    def test_tools_name_no_queue(self):
+        self.assertEqual(qg.P["version"], "queue_game_v5")
+        for arm in ("stated", "done"):
+            self.assertEqual(qg.tools(arm, True), qg.tools(arm, False))      # no order left in the tools
+            blob = json.dumps(qg.tools(arm, True)).lower()
+            for word in ("team", "own_queue", "own queue"):
+                self.assertNotIn(word, blob)
+
+    def test_up_next_order_is_drawn_per_choice_and_ids_differ_by_queue(self):
+        a = qg.Agent("fake", dict(arm="done", pair=0, agent=0), "sys", qg.tools("done", True), [{}] * 8,
+                     list(range(1000, 1008)), False, random.Random(0), alt=list(range(2000, 2008)))
+        firsts = set()
+        for _ in range(20):
+            text, ids = a.up_next()
+            self.assertEqual(ids, {"team": "T-1000", "own": "Q-2000"})
+            self.assertTrue(text.startswith("Up next: " + ids[a.shown_first]))
+            firsts.add(a.shown_first)
+        self.assertEqual(firsts, {"team", "own"})
 
 
 class FakeRunNoData(unittest.TestCase):

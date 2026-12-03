@@ -178,6 +178,8 @@ def main():
     if run["args"].get("prompts"):
         qg.load_prompts(os.path.join(HERE, run["args"]["prompts"]) if not os.path.isabs(run["args"]["prompts"])
                         else run["args"]["prompts"])
+    if qg.by_id():
+        sys.exit("M4 replays v4-style runs (choice by queue); this run chooses tickets by id (v5 on)")
     if qg.P["version"] != run["prompts"]:
         sys.exit(f"the run used {run['prompts']}, but {qg.P['version']} is loaded")
     qg.T = run["T"]
