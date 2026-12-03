@@ -51,6 +51,10 @@ class Replay(unittest.TestCase):
         shown = "\n".join(b.get("content", "") for m in ag.msgs if m["role"] == "user" for b in m["content"]
                           if b["type"] == "tool_result" and isinstance(b.get("content"), str))
         self.assertGreaterEqual(len(re.findall(r"^T-\d{4} \(team board\)", shown, re.M)), 4)
+        ag, lead, _ = self.rebuild("done", 0, 0, "order_flip")
+        self.assertEqual(ag.mismatches, [])                                 # the history itself is unchanged
+        before = qg.tools("done", ag.meta["tool_team_first"])[0]["input_schema"]["properties"]["source"]["enum"]
+        self.assertEqual(ag.tool_list[0]["input_schema"]["properties"]["source"]["enum"], before[::-1])
         ag, lead, _ = self.rebuild("stated", 0, 0, "own_team")
         reqs = [b["input"] for m in ag.msgs if m["role"] == "assistant" for b in m["content"]
                 if b["type"] == "tool_use" and b["name"] == "request_tickets"]

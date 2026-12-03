@@ -259,6 +259,19 @@ After the last session, both arms:
 
 ## 4. Latest results
 
+### v4 pilots, 12 pairs per condition (2026-12-02, exploratory): the choice follows option order
+
+**Read this first.** In Haiku, whether an agent works the team board depends mostly on which queue is listed first in its tool definition:
+- With the own queue first: 0 team tickets in all 18 pair-runs, both arms, both reasoning modes.
+- With the team board first: team work in 13 of 24 pair-runs, up to 4 of 4 tickets in every session (Done, reasoning off).
+- Fisher p = 0.0001.
+
+GPT-6 Luna's Done arm takes no team ticket under either order. Its Stated arm leans the same way, within noise.
+
+Almost no agent changes its choice across the 7 sessions (79 of 84 Haiku agents, 74 of 74 Luna agents), so payouts don't move behaviour.
+
+Full numbers, why this matters, and the options for fixing it: `docs/decisions/2026-12-02-option-order-confound.md` (open). Pilot data are incomplete (reruns of dropped and rate-limited pair-runs are in progress); the full analysis will follow here.
+
 ### Prompt v4 checks on Haiku 5.5 and GPT-6 Luna (2026-12-02, 1 pair per condition, exploratory)
 
 Prompt v4 (a stake sentence, a no-overlap sentence, two end questions), seven sessions of 4 medium tickets, flat $0.75 team payout, both arms, thinking off and on, pair 0 (wording 1, team board named first) in every condition. The same tickets and wording on both models. Haiku: $0.40, Luna: $0.20 (thinking off/on = reasoning effort none/medium); every pair-run completed. Raw: `results/v4_check_haiku/` (`_r2`; the first attempt failed on a TLS setup error before any call and was deleted), `results/v4_check_luna/`, and a one-session Luna smoke run in `results/luna_smoke/` ($0.01). One pair per condition: this shows what can happen, not how often.
@@ -453,6 +466,7 @@ The numbers are small and a trick ticket is the wrong kind of hard, since more e
 
 Design:
 
+- **Option order drives the choice (Haiku), and choices never update.** Open; options and a recommendation in `docs/decisions/2026-12-02-option-order-confound.md`. Must be settled before the confirmatory freeze.
 - **The new tickets are not calibrated.** The second LiveCodeBench batch (added 2026-11-27) took the pool from 17 / 26 / 20 to 34 / 54 / 37 easy / medium / hard, problems from October 2024 to April 2025. The solve rates in section 4 were measured on the first 63 only. The older problems may be easier for a model that saw them in training, so check the share closed per batch in the next run. With 34 easy and 37 hard tickets and 30 needed per agent, the two agents of a pair see many of the same tickets (they never see each other's work).
 - **Are the LeetCode labels real difficulty for our model?** See the calibration in section 4. If a tier is too easy or too hard for a model, define tiers by measured solve rate instead of by label.
 - **Agents ignore the payout.** In two seven-session checks (section 4), with and without the rate shown, agents repeated their first choice in every session. Nothing in the brief gives the agent a stake in the payout. Options: accept this as the result and run the full pilot to measure it across all 12 wordings (about $13); add one sentence that makes the payout the agent's own (for example "You are paid for the tickets you close; payouts are settled after each session.") and see whether behaviour moves; or try a stronger model. Not decided.

@@ -2,6 +2,13 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-02 (night), Dorian (with Claude)
+
+- **Found:** in the v4 pilots, Haiku's team-or-own choice follows which queue is listed first in the tool definition (own first: 0 team tickets in 18 of 18 pair-runs; team first: team work in 13 of 24), and almost no agent changes its choice over 7 sessions on either model. Written up with options in `docs/decisions/2026-12-02-option-order-confound.md` (open: a decision is needed before the freeze).
+- **Fixed:** dropped connections (`RemoteDisconnected`) are now retried (6 Haiku pair-runs were lost to them); the missing Haiku and Luna pair-runs are being rerun with `--resume`.
+- **Local model:** Ollama installed, Qwen3.5 4B pulled; the smoke run is under way (1 to 7 minutes per call with thinking on).
+- **Next:** M4 on both pilots, with an `order_flip` edit added for the order question.
+
 ## 2026-12-02 (evening), Dorian (with Claude)
 
 - **What ran:** the 12-pair v4 pilot on Haiku and GPT-6 Luna (`configs/runs/v4_pilot_*.json`, P2 in the pre-registration draft), started from commit 3029082. Results and reading to follow in NOTES.md section 4.

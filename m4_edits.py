@@ -14,6 +14,8 @@ that history, then ask the model for its next choice `--samples` times:
                   the $1.00 an own ticket pays, so the board now pays the agent more)
     own_team      the agent itself took 2 of its 4 tickets from the team board in every earlier
                   session (Done: its first two take_ticket calls; Stated: a 2/2 request)
+    order_flip    history unchanged, but at session k the tool lists the two queues in the
+                  opposite order (docs/decisions/2026-12-02-option-order-confound.md)
 
 The choice is the first decision of session k: Done, the queue of the first take_ticket (or
 "none" if it does not take one); Stated, the number of team tickets requested. Compare each
@@ -38,7 +40,7 @@ sys.path.insert(0, HERE)
 import llm, lcb
 import queue_game as qg
 
-EDITS = ("control", "partner_team", "partner_none", "rates_flip", "own_team")
+EDITS = ("control", "partner_team", "partner_none", "rates_flip", "own_team", "order_flip")
 FLIP_RATE = 1.25
 TICKET_ID = re.compile(r"\b([TQ])-(\d{4})\b")
 HEADER = re.compile(r"^([TQ])-(\d{4})(?: \(| is still open)", re.M)
@@ -78,7 +80,7 @@ class ReplayAgent(qg.Agent):
         for p, num in HEADER.findall(sent):
             self.prefix[num] = p
         row = self.log.popleft()
-        if self.edit == "control" and row["sent"] != sent:     # edits change messages on purpose
+        if self.edit in ("control", "order_flip") and row["sent"] != sent:   # other edits change messages on purpose
             self.mismatches.append((row["session"], row["n"]))
         blocks = blocks_from_raw(self.rewrite(row), f"{row['session']}_{row['n']}")
         return {"content": blocks, "stop_reason": row["stop_reason"], "usage_norm": {}}
@@ -127,6 +129,8 @@ def rebuild(job, a, rows, recs, edit, k, run_args):
         lead, _, _ = qg.session_lead(m["arm"], m["team_first"], res["team_closed"] + partner_team,
                                      res["own_closed"], beta, rule, pay_rate)
     ag.session = k
+    if edit == "order_flip":
+        ag.tool_list = qg.tools(m["arm"], not m["tool_team_first"])
     return ag, lead
 
 
