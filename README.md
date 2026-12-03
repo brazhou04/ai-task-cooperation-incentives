@@ -137,6 +137,10 @@ uv run python -I queue_game.py --tiers easy,medium,hard --pairs 12 --sessions 1 
 
 Useful options: `--model`, `--arms stated,done`, `--thinking off,on`, `--sessions`, `--capacity`, `--team-rule`, `--team-rate`, `--prompts`, `--seed`, `--max-cost` (stop starting new work after this many dollars). Raw logs are append-only, so every run needs a new `--out`. To use a model other than Haiku 5.5, add its price to `PRICES` in `smoke_test.py` so the cost report is right.
 
+### Reading transcripts
+
+Open `tools/transcript_viewer.html` in a browser (double-click it; no server, works offline). Drop `<run>_calls.jsonl` and `<run>_sessions.jsonl` from `results/<run>/` onto the page, or use "Open files". Pick a conversation on the left; "Decisions only" shows just the queue choices and end-of-run answers, and the search box finds text in prompts, replies and reasoning. Failed attempts of a pair-run are hidden until you untick "Only complete pair-runs". The files stay on your machine.
+
 ### The earlier experiment (`pair_game.py`, pilots 1 and 2)
 
 Check that the MBPP+ tickets load and the grader works (free):
