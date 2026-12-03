@@ -8,3 +8,10 @@ dependencies = []   # standard library only (CLAUDE.md); keep it that way
 
 [tool.uv]
 package = false     # a set of scripts, not an installable package
+
+[dependency-groups]
+charts = [
+    "ipykernel>=6.31.0",
+    "matplotlib>=3.9.4",
+    "nbconvert>=7.17.2",
+]

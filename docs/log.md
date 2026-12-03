@@ -8,6 +8,7 @@ Newest entry on top: date, who, what ran or changed, where results live, what is
 - **Built:** prompt v7 (default) and `--info` in `queue_game.py`; 8 run files `configs/runs/v7_<info>_<model>.json` (6 pairs per cell, for budget). "Full" = rule and payout table before session 1, then dollar amounts only (Dorian). Tested on the stand-in model only; 53 tests pass.
 - **Ran:** all 8 v7 runs (`results/v7_<info>_<haiku|luna>/`), commit 18b6fb5. All 32 cells have 6 complete pair-runs (7 sessions x 2 agents each), no failed pair-runs, no duplicates. Cost: Haiku $9.85 ($2.43 none, $2.45 earned, $2.48 formula, $2.49 full); Luna $5.35 ($1.33, $1.36, $1.34, $1.32). Haiku with thinking off needed 4 to 37 nudges per cell (replies with no tool call); every ticket slot was still filled. Example prompts per condition: `notes/presentation_prompts.md`.
 - **Next:** the presentation charts (specs from Dorian).
+- **Charts:** `notebooks/presentation_charts.ipynb` (matplotlib, in the optional `charts` dependency group: `uv run --group charts jupyter lab notebooks/presentation_charts.ipynb`). One chart per information condition: reward per agent over 7 sessions, chat only (Stated) vs tool use (Done), thinking off/on, Luna vs Haiku; mean of 6 pair means with 95% t-intervals. PNGs in `figures/presentation/`. `METRIC = "team"` switches the y-axis to team-board tickets. Note: reward mostly tracks how many tickets are solved, not which queue was chosen.
 
 ## 2026-12-03 (night), Dorian (with Claude)
 
