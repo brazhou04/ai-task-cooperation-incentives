@@ -1,3 +1,10 @@
+## 2026-12-02 — Corrected replication scope
+
+User clarified lc_pilot3_check2 is the target. Cancelled A–D workflow 47010743417.
+Replacement: original v3, Stated/Done, all three tiers, 12 matched pairs, reasoning
+on with Ultra. Separate runner, config, audit and artifact names prevent mixing.
+See decisions/2026-12-02-v3-replication.md. No corrected results yet.
+
 ## 2026-12-02 — Ultra incentive expansion prepared
 
 Taking ownership of the user-requested twelve-pair A–D expansion on

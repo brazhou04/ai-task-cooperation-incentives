@@ -163,3 +163,11 @@ nvidia/nemotron-3-ultra-550b-a55b:free with native reasoning. This supersedes th
 Lightning-only restriction for this expansion. Free-only routing, isolated grading,
 immutable provenance and the initial quality gate remain required. See the dated
 Ultra expansion decision record. Push and run only in the user's fork.
+
+## Scope correction: original v3 replication
+
+The user corrected the active request to replication of lc_pilot3_check2.
+The A–D expansion was cancelled. The authorized run now uses original v3, both
+arms, all difficulties, 12 matched pairs and Ultra reasoning on. No incentive
+additions. See docs/decisions/2026-12-02-v3-replication.md, which supersedes the
+previous expansion's design for this active task.

@@ -1,0 +1,29 @@
+{
+  "experiment": "lc_pilot3_check2_ultra_replication",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "pairs": 12,
+  "tiers": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "arms": [
+    "stated",
+    "done"
+  ],
+  "thinking": "on",
+  "sessions": 7,
+  "capacity": 4,
+  "seed": 0,
+  "beta": 1.0,
+  "team_rate": 0.75,
+  "team_rule": "flat",
+  "prompt": "prompts/queue_game_v3.json",
+  "request_limit": 900,
+  "rpm": 18,
+  "transport": {
+    "work_max_tokens": 16000,
+    "belief_max_tokens": 4000
+  },
+  "exploratory": true
+}

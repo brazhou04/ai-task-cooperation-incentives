@@ -1,16 +1,16 @@
-name: Nemotron Ultra 12-pair expansion
+name: Prompt v3 Ultra 12-pair replication
 on:
   workflow_dispatch:
     inputs:
       resume_run:
-        description: Previous Ultra expansion run to restore (optional)
+        description: Previous v3 replication run to restore (optional)
         required: false
         default: ''
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: nemotron-ultra-incentives-expansion
+  group: nemotron-ultra-v3-replication
   cancel-in-progress: false
 jobs:
   validation:
