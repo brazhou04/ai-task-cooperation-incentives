@@ -48,7 +48,7 @@
       "api_id": "qwen/qwen3.8-27b",
       "paid_run": true,
       "reasoning": {
-        "on": "enabled; provider native reasoning",
+        "on": "medium",
         "off": null
       },
       "price_per_mtok": {

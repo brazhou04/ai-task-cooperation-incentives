@@ -26,26 +26,26 @@ jobs:
           python -I run_qwen_v7.py --smoke --offline --out results/qwen_v7_offline
       - name: Pinned paid provider availability gate
         run: |
-          python -c "from openrouter_v7 import Client; Client('results/qwen_v7_replication1/api', 1200, paid=True, budget=5, provider='wafer/fp8').preflight()"
+          python -c "from openrouter_v7 import Client; Client('results/qwen_v7_replication1_medium/api', 1200, paid=True, budget=3.66, provider='wafer/fp8').preflight()"
       - name: Prepare original tickets and isolated grader
         run: |
           mkdir -p data/livecodebench
           curl --fail --location --retry 3 -o data/livecodebench/test5.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test5.jsonl
           curl --fail --location --retry 3 -o data/livecodebench/test6.jsonl https://huggingface.co/datasets/livecodebench/code_generation_lite/resolve/main/test6.jsonl
           python -I lcb.py --build
-          sha256sum data/livecodebench/test*.jsonl > results/qwen_v7_replication1/dataset-sha256.txt
+          sha256sum data/livecodebench/test*.jsonl > results/qwen_v7_replication1_medium/dataset-sha256.txt
           docker pull python:3.12-slim
-          python -c "from isolated_grader import Grader; Grader('results/qwen_v7_replication1/grades').validate()"
+          python -c "from isolated_grader import Grader; Grader('results/qwen_v7_replication1_medium/grades').validate()"
           python -I -m unittest discover -s tests -v
       - name: First replication - seven sessions, all eight cells
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_qwen_v7.py --initial-replication --paid-run --budget 5 --out results/qwen_v7_replication1 --request-limit 1200
+        run: python -I run_qwen_v7.py --initial-replication --paid-run --budget 3.66 --out results/qwen_v7_replication1_medium --request-limit 1200
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qwen-v7-paid-replication1
+          name: qwen-v7-paid-replication1-medium
           path: |
-            results/qwen_v7_replication1
+            results/qwen_v7_replication1_medium
             results/qwen_v7_offline
           retention-days: 30

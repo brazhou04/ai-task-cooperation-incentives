@@ -167,3 +167,8 @@ qwen/qwen3.8-27b with <= $5 total budget and 1,200-request cap. This supersedes 
 free-only/two-session instruction for this first replication. Preserve failures;
 no automatic provider fallback or launch of the other five pairs. Successful data
 may enter the exploratory report as replication 1, with one pair per cell.
+
+The default-effort paid attempt failed at the 262K context limit; the user then
+explicitly selected medium reasoning for Qwen. The separate replacement attempt
+uses a $3.66 ceiling, with prior failed data retained and total exposure <= $5.
+Do not silently pool the default-effort failure with the explicit-medium protocol.

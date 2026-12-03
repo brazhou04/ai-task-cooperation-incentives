@@ -57,7 +57,12 @@ class OpenRouterV7(unittest.TestCase):
                                                   'content': 'ticket text'},
                                                  {'type': 'text', 'text': 'next'}]}]
         actual = b.messages_for('sys', messages)
-        self.assertEqual(actual[1], data['choices'][0]['message'])
+        expected = dict(data['choices'][0]['message'])
+        expected.pop('reasoning')
+        self.assertEqual(actual[1], expected)
+        self.assertIn('reasoning', data['choices'][0]['message'])  # raw log remains untouched
+        self.assertNotIn('reasoning', actual[1])
+        self.assertEqual(actual[1]['reasoning_details'], data['choices'][0]['message']['reasoning_details'])
         self.assertEqual(actual[2]['tool_call_id'], 'id1')
         self.assertEqual(actual[3]['content'], 'next')
         self.assertEqual(result['usage_norm']['input'], 80)
@@ -99,6 +104,7 @@ class OpenRouterV7(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             b.convert(data)
         body = self.body(s={'api_id': b.PAID_MODEL, 'paid_run': True})
+        self.assertEqual(body['reasoning'], {'enabled': True, 'exclude': False, 'effort': 'medium'})
         self.assertNotIn('parallel_tool_calls', body)
         with tempfile.TemporaryDirectory() as directory:
             client = b.Client(directory, 10, paid=True, budget=0.01, provider='wafer/fp8')

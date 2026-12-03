@@ -2,6 +2,23 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-03 — Explicit-medium Qwen attempt authorized
+
+User selected medium reasoning after the failed default-effort attempt. Start a
+separate first replication (pair 0 across all eight cells, seven sessions) with
+full history preserved once, same provider and output limits. New cap $3.66;
+combined conservative exposure remains below $5. Original failure remains retained.
+
+## 2026-12-03 — Paid attempt stopped during session 7
+
+Run 47175239559, commit 472098c: none/Stated pair 0 reached six completed sessions
+per agent, then exceeded Wafer's 262K context. 78 responses, $1.289852944 reported;
+one failed request retains $0.04708864 reserved. Ten output truncations, no final
+probes, no complete pair-runs; seven other cells unstarted. Raw data retained.
+Found redundant reasoning fields and removed duplicate outbound representation
+without dropping history. Qwen default effort is xhigh versus Luna medium; no
+changed-effort run launched. See qwen-v7-replication.md and diagnostic JSON.
+
 ## 2026-12-03 — First paid Qwen replication authorized
 
 User requested paid API use, then seven sessions once rather than a shortened smoke.

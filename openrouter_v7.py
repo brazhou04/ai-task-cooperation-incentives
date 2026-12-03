@@ -39,6 +39,12 @@ def messages_for(system, messages):
             native = next((b['_openrouter'] for b in blocks if '_openrouter' in b), None)
             if native is None:
                 raise ValueError('Assistant message lacks native replay data')
+            native = dict(native)
+            # OpenRouter documents these as alternative representations, not two
+            # separate reasoning histories. Preserve structured details once.
+            if native.get('reasoning_details'):
+                native.pop('reasoning', None)
+                native.pop('reasoning_content', None)
             out.append(native)
         else:
             for b in blocks:
@@ -58,6 +64,8 @@ def request_body(s, system, msgs, tools, thinking, schema, big):
             'max_tokens': 16000 if big else 4000,
             'provider': {'allow_fallbacks': False, 'require_parameters': True,
                          'max_price': {'prompt': 0, 'completion': 0}}}
+    if paid:
+        body['reasoning']['effort'] = 'medium'
     if schema:
         body['response_format'] = {'type': 'json_schema', 'json_schema': {
             'name': 'reply', 'strict': True, 'schema': dict(schema, additionalProperties=False)}}

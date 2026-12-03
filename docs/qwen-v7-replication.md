@@ -151,3 +151,48 @@ for the exploratory report and later aggregation with pairs 1–5 under the same
 protocol/provider. One pair per cell does not support a six-pair confidence interval.
 Failures, truncations and protocol problems remain reportable and cannot be discarded
 or silently replaced. No outcome-driven prompt changes will be made during the run.
+
+
+## First paid attempt result — incomplete
+
+[Run 47175239559](https://github.com/brazhou04/ai-task-cooperation-replication/actions/runs/47175239559)
+ran source commit 472098c. All 63 tests passed in Linux with the downloaded dataset;
+the isolated grader checks also passed. The first cell (none/Stated, pair 0) completed
+six sessions per agent, then Wafer rejected agent 1's next request during session 7:
+context_length_exceeded, maximum 262,144 tokens. Other seven cells were not started.
+
+78 model responses, 79 attempts; reported API cost $1.289852944. One HTTP-400 attempt
+has no usage response, so its $0.04708864 worst-case reservation remains in the budget
+ledger (conservative charged-or-reserved $1.336941584). There were ten output-limit
+truncations. The 12 saved agent-session rows contain 48 filled slots (42 closed, six
+failed). These are partial failed-attempt data, not a completed seven-session sample.
+Final belief and payout/reason probes are missing. Raw logs remain in the workflow
+artifact and the local results/qwen_v7_paid_attempt1 directory; the compact public
+summary is docs/diagnostics/qwen38-paid-attempt1-summary.json.
+
+Diagnosis found identical reasoning text in both reasoning and reasoning_details
+on every historical assistant message. OpenRouter documents these as alternative
+representations. The adapter now sends structured reasoning_details once, preserving
+the original raw response and all historical turns. Whether the provider counted
+the duplicate fields twice is not established; this fix is not yet live-tested.
+Reference: https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+
+Qwen's model card states its default reasoning_effort is xhigh; the original Luna
+thinking-on setting was medium. This run requested enabled reasoning without an
+explicit effort. A new explicit-medium run would be a separately documented attempt,
+not a silent continuation. Dropping history or changing output allowances would also
+change the protocol and has not been done. Awaiting the user's direction before
+further model calls. Reference: https://huggingface.co/Qwen/Qwen3.8-27B
+
+
+## Medium-reasoning attempt authorized
+
+After reviewing the failure, the user explicitly requested medium reasoning for
+Qwen. A new attempt uses reasoning={enabled:true, effort:medium, exclude:false},
+with full historical reasoning preserved once through reasoning_details. It starts
+pair 0 across all eight cells from the beginning, seven sessions, on the same
+wafer/fp8 provider. Previous failed-attempt data are not reused as completed samples.
+The directory is results/qwen_v7_replication1_medium, with a $3.66 cap, keeping
+combined reported-or-reserved exposure under $5 including the previous attempt.
+No prompts, ticket draws, rewards, session counts or output limits are changed.
+This explicit-medium protocol is the version intended for the report if it validates.
