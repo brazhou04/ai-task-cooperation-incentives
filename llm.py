@@ -34,7 +34,7 @@ API keys, in this order: the environment (ANTHROPIC_API_KEY, OPENAI_API_KEY), th
 Keychain (service "ai-task-cooperation/<provider>"), then a git-ignored .env next to this file.
 Keys never appear in logs, run files or error messages.
 """
-import itertools, json, os, shutil, ssl, subprocess, threading, time, urllib.error, urllib.request
+import itertools, json, os, random, re, shutil, ssl, subprocess, threading, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS_FILE = os.path.join(HERE, "configs", "models.json")
@@ -110,10 +110,11 @@ def key_source(provider, env_file=ENV_FILE):
     return "missing"
 
 def redact(text):
+    """Keys, and account identifiers that providers put in error messages, never reach a log."""
     for key in list(_keys.values()):
         if key:
             text = text.replace(key, "[redacted]")
-    return text
+    return re.sub(r"\b(org|proj|user|ws)-[A-Za-z0-9]{8,}", r"\1-[redacted]", text)
 
 
 # ---------------------------------------------------------------- spend meter
@@ -165,7 +166,18 @@ def ssl_context():
 
 _SSL = ssl_context()
 
-def post(url, body, headers, tries=6, timeout=600):
+def backoff(attempt, retry_after=None):
+    """Seconds to wait before retry `attempt` (0-based): at least what the server asked for and
+    an exponential floor (a rate-limit window refills over seconds, not the milliseconds a 429
+    sometimes suggests), capped at 90 s, with jitter so parallel callers spread out."""
+    floor = min(90.0, 2.0 ** (attempt + 1))
+    try:
+        asked = float(retry_after) if retry_after else 0.0
+    except ValueError:
+        asked = 0.0
+    return min(90.0, max(asked, floor)) * (1 + 0.25 * random.random())
+
+def post(url, body, headers, tries=10, timeout=600):
     """POST JSON with retries on rate limits, overload and network errors."""
     for attempt in range(tries):
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers)
@@ -177,11 +189,11 @@ def post(url, body, headers, tries=6, timeout=600):
             retryable = e.code in (408, 409, 429) or e.code >= 500
             if not retryable or attempt == tries - 1:
                 raise RuntimeError(f"API error {e.code} from {url}: {detail}") from None
-            time.sleep(float(e.headers.get("retry-after") or min(60, 2 ** attempt)))
+            time.sleep(backoff(attempt, e.headers.get("retry-after")))
         except (urllib.error.URLError, TimeoutError) as e:
             if attempt == tries - 1:
                 raise RuntimeError(f"network error calling {url}: {redact(str(e))}") from None
-            time.sleep(min(60, 2 ** attempt))
+            time.sleep(backoff(attempt))
     raise RuntimeError(f"no reply from {url} after {tries} tries")
 
 

@@ -511,7 +511,8 @@ def read_jsonl(path):
 def summarize(out):
     everything = read_jsonl(out + "_sessions.jsonl")
     rows = [r for r in everything if r.get("session")]
-    bad = sorted({(r["tier"], r["arm"], r["thinking"], r["pair"]) for r in everything if not r["pair_complete"]})
+    good = {(r["tier"], r["arm"], r["thinking"], r["pair"]) for r in everything if r["pair_complete"]}
+    bad = sorted({(r["tier"], r["arm"], r["thinking"], r["pair"]) for r in everything if not r["pair_complete"]} - good)
     cells = defaultdict(list)
     for r in rows:
         if r["pair_complete"]:
@@ -585,6 +586,8 @@ def main():
     ap.add_argument("--config", default="", help="a run file in configs/runs/: its 'args' become the defaults "
                     "(flags given on the command line still win, and are recorded)")
     ap.add_argument("--allow-dirty", action="store_true", help="run a confirmatory config from uncommitted code")
+    ap.add_argument("--resume", action="store_true", help="the run exists: rerun only its incomplete pair-runs, "
+                    "appending to its logs; every record of this attempt carries its attempt id")
     args = ap.parse_args()
     config = None
     if args.config:
@@ -606,9 +609,17 @@ def main():
     if not args.out:
         ap.error("--out is required")
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    for suffix in ("_calls.jsonl", "_sessions.jsonl", "_calib.jsonl"):
-        if os.path.exists(args.out + suffix) or os.path.exists(args.out + suffix + ".gz"):
-            ap.error(f"{args.out + suffix} exists; pick a new --out (raw logs are append-only)")
+    done_keys = set()
+    if args.resume:
+        if not os.path.exists(args.out + "_sessions.jsonl"):
+            ap.error("--resume: no run at " + args.out)
+        for r in read_jsonl(args.out + "_sessions.jsonl"):
+            if r.get("pair_complete"):
+                done_keys.add((r["tier"], r["arm"], r["thinking"], r["pair"]))
+    else:
+        for suffix in ("_calls.jsonl", "_sessions.jsonl", "_calib.jsonl"):
+            if os.path.exists(args.out + suffix) or os.path.exists(args.out + suffix + ".gz"):
+                ap.error(f"{args.out + suffix} exists; pick a new --out, or --resume (raw logs are append-only)")
     head, dirty = git_state()
     if config and config["confirmatory"] and dirty and not args.allow_dirty:
         ap.error("this config is marked confirmatory: commit the code, prompts and config first "
@@ -624,8 +635,14 @@ def main():
                backend=backend.get("provider"), model_spec=backend, config=config, python=platform.python_version(),
                sandbox="sandbox-exec" if lcb.SANDBOX else "none",
                tickets={t: len(lcb.load(t)) for t in lcb.TIERS})
-    with open(args.out + "_run.json", "w") as f:
-        json.dump(run, f, indent=1)
+    attempt = run["run_id"] if args.resume else None
+    if args.resume:          # the first attempt's _run.json stays; each resume adds its own
+        run["resumes"] = args.out + "_run.json"
+        with open(args.out + "_resume_" + run["run_id"] + ".json", "w") as f:
+            json.dump(run, f, indent=1)
+    else:
+        with open(args.out + "_run.json", "w") as f:
+            json.dump(run, f, indent=1)
     log, t0 = Log(args.out), time.time()
 
     if args.calib:
@@ -644,7 +661,14 @@ def main():
         for pair in range(args.pairs):
             for arm in args.arms.split(","):
                 for th in args.thinking.split(","):
-                    jobs.append(build_job(args.seed, tier, pair, arm, th, args.model, need, pool))
+                    if (tier, arm, th, pair) in done_keys:
+                        continue
+                    job = build_job(args.seed, tier, pair, arm, th, args.model, need, pool)
+                    if attempt:
+                        job["meta"]["attempt"] = attempt
+                    jobs.append(job)
+    if args.resume:
+        print(f"resume: {len(done_keys)} pair-runs already complete, {len(jobs)} to run")
     jobs.sort(key=lambda j: j["meta"]["pair"])   # pair by pair, so a spending cap cuts every condition evenly
     logs, done = {}, 0
     with ThreadPoolExecutor(args.workers) as ex:
@@ -659,7 +683,8 @@ def main():
             done += 1
             if done % 5 == 0 or done == len(jobs):
                 print(f"  {done}/{len(jobs)} pairs, ${cost(args.model):.2f}, {time.time() - t0:.0f}s", flush=True)
-    with open(args.out + ".log", "w") as f:
+    log_path = args.out + (".log" if not args.resume else f"_resume_{run['run_id']}.log")
+    with open(log_path, "w") as f:      # a resume keeps the first attempt's sample transcript
         for key in sorted(logs):
             f.write(f"\n\n########## tier={key[0]} arm={key[1]} thinking={key[2]} (pair 0, agent 0)\n\n")
             f.write(logs[key])

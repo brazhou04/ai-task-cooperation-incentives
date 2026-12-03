@@ -124,6 +124,13 @@ class Keys(unittest.TestCase):
     def test_keys_are_redacted_from_errors(self):
         llm._keys["openai"] = "sk-secret-123"
         self.assertEqual(llm.redact("bad key sk-secret-123 sent"), "bad key [redacted] sent")
+        self.assertEqual(llm.redact("Rate limit reached in organization org-aGAYH8Vdx5fZ5cgZ on tokens"),
+                         "Rate limit reached in organization org-[redacted] on tokens")
+
+    def test_backoff_waits_at_least_the_floor(self):
+        self.assertGreaterEqual(llm.backoff(0, "0.022"), 2.0)       # a 429 asking for 22 ms still waits seconds
+        self.assertGreaterEqual(llm.backoff(3, "30"), 30.0)
+        self.assertLessEqual(llm.backoff(20), 90 * 1.25)
 
 
 class OllamaTranslation(unittest.TestCase):

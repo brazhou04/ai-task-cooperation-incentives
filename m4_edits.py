@@ -188,13 +188,15 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
 
     sessions = [r for r in qg.read_jsonl(args.run + "_sessions.jsonl") if r.get("session") and r.get("pair_complete")]
-    calls = qg.read_jsonl(args.run + "_calls.jsonl")
-    log_rows = defaultdict(list)
-    for c in calls:
-        log_rows[(c["tier"], c["arm"], c["thinking"], c["pair"], c["agent"])].append(c)
     recs = defaultdict(list)
     for r in sessions:
         recs[(r["tier"], r["arm"], r["thinking"], r["pair"], r["agent"])].append(r)
+    attempt = {k: rs[0].get("attempt") for k, rs in recs.items()}      # the attempt that completed (resumed runs)
+    log_rows = defaultdict(list)
+    for c in qg.read_jsonl(args.run + "_calls.jsonl"):
+        k = (c["tier"], c["arm"], c["thinking"], c["pair"], c["agent"])
+        if k in attempt and c.get("attempt") == attempt[k]:
+            log_rows[k].append(c)
     want_pairs = {int(p) for p in args.pairs.split(",")} if args.pairs else None
     need = run["args"]["sessions"] * run["T"]
     pools = {}
