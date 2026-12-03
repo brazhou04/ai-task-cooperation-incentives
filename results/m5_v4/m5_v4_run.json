@@ -1,0 +1,67 @@
+{
+ "run_id": "m5_v4-20261202T223307",
+ "date": "2026-12-02T22:33:07",
+ "sources": [
+  "results/v4_pilot_haiku/v4_pilot_haiku",
+  "results/v4_pilot_luna/v4_pilot_luna"
+ ],
+ "args": {
+  "runs": [
+   "results/v4_pilot_haiku/v4_pilot_haiku",
+   "results/v4_pilot_luna/v4_pilot_luna"
+  ],
+  "codebook": "/Users/dorianclay/code/ai-task-cooperation/prompts/m5_codebook_v1.json",
+  "coder": "cross",
+  "second_coder": "self",
+  "second_frac": 0.1,
+  "units": "decision,probe",
+  "limit": 0,
+  "seed": 0,
+  "workers": 4,
+  "max_cost": 1.5,
+  "out": "results/m5_v4/m5_v4",
+  "report": null,
+  "human_codes": null,
+  "human_sheet": null
+ },
+ "codebook": "m5_codebook_v1",
+ "git_commit": "715c6218438b5e901ce1f71fe13c9e5b85c3c02a",
+ "git_dirty": true,
+ "units": 1547,
+ "codable": 602,
+ "double_coded": 60,
+ "coders": {
+  "claude-haiku-5-5": {
+   "provider": "anthropic",
+   "api_id": "claude-haiku-5-5",
+   "price_per_mtok": {
+    "input": 0.1,
+    "cache_write": 0.125,
+    "cache_read": 0.01,
+    "output": 0.5
+   },
+   "thinking_map": {
+    "off": "disabled",
+    "on": "adaptive, summarized"
+   },
+   "effort": "medium",
+   "key_source": ".env"
+  },
+  "gpt-6-luna": {
+   "provider": "openai",
+   "api_id": "gpt-6-luna",
+   "price_per_mtok": {
+    "input": 0.1,
+    "cache_write": 0.125,
+    "cache_read": 0.01,
+    "output": 0.5
+   },
+   "thinking_map": {
+    "off": "none",
+    "on": "medium"
+   },
+   "effort": null,
+   "key_source": ".env"
+  }
+ }
+}

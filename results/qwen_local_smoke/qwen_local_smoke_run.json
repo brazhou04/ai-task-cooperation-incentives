@@ -1,0 +1,71 @@
+{
+ "run_id": "qwen_local_smoke-20261202T215303",
+ "date": "2026-12-02T21:53:03",
+ "git_commit": "a57f05fce7fed4f3a304790134fed253b34a0fcb",
+ "git_dirty": true,
+ "args": {
+  "model": "qwen3.5-4b-local",
+  "tiers": "medium",
+  "arms": "done",
+  "thinking": "on",
+  "pairs": 1,
+  "sessions": 2,
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "workers": 1,
+  "seed": 0,
+  "calib": 0,
+  "max_cost": 0,
+  "summarize": "",
+  "prompts": "prompts/queue_game_v4.json",
+  "out": "results/qwen_local_smoke/qwen_local_smoke",
+  "config": "configs/runs/qwen_local_smoke.json",
+  "allow_dirty": false,
+  "resume": false
+ },
+ "T": 4,
+ "prompts": "queue_game_v4",
+ "prompts_sha256": "f1e020a69d41fbac55381ff53f738335d7207965495fa245ec31f3d17043db8f",
+ "backend": "ollama",
+ "model_spec": {
+  "provider": "ollama",
+  "api_id": "qwen3.5:4b",
+  "price_per_mtok": {
+   "input": 0.0,
+   "cache_write": 0.0,
+   "cache_read": 0.0,
+   "output": 0.0
+  },
+  "host": "http://localhost:11434",
+  "num_ctx": 65536,
+  "local_model": {
+   "digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+   "size": 3973305013,
+   "details": {
+    "parent_model": "",
+    "format": "safetensors",
+    "family": "",
+    "families": null,
+    "parameter_size": "",
+    "quantization_level": "nvfp4",
+    "runner": "mlx"
+   }
+  },
+  "key_source": "none needed"
+ },
+ "config": {
+  "path": "configs/runs/qwen_local_smoke.json",
+  "sha256": "aa25e1a57f5bedec85fc191c84e2fa4a5c50f944013ef5100dadacb26cbb79b3",
+  "confirmatory": false,
+  "name": "qwen_local_smoke"
+ },
+ "python": "3.12.12",
+ "sandbox": "sandbox-exec",
+ "tickets": {
+  "easy": 34,
+  "medium": 54,
+  "hard": 37
+ }
+}

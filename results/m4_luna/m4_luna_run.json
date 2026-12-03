@@ -1,0 +1,48 @@
+{
+ "run_id": "m4_luna-20261202T222213",
+ "date": "2026-12-02T22:22:13",
+ "source_run": "v4_pilot_luna-20261202T211408",
+ "source_prefix": "results/v4_pilot_luna/v4_pilot_luna",
+ "git_commit": "aee1c46817e745a4e317e76d8d8b7ab0fc515fe8",
+ "git_dirty": true,
+ "args": {
+  "run": "results/v4_pilot_luna/v4_pilot_luna",
+  "k": 2,
+  "edits": "control,partner_team,partner_none,rates_flip,own_team,order_flip",
+  "samples": 10,
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": "",
+  "model": "",
+  "workers": 3,
+  "max_cost": 2.0,
+  "out": "results/m4_luna/m4_luna"
+ },
+ "model": "gpt-6-luna",
+ "model_spec": {
+  "provider": "openai",
+  "api_id": "gpt-6-luna",
+  "price_per_mtok": {
+   "input": 0.1,
+   "cache_write": 0.125,
+   "cache_read": 0.01,
+   "output": 0.5
+  },
+  "thinking_map": {
+   "off": "none",
+   "on": "medium"
+  },
+  "effort": null,
+  "key_source": ".env"
+ },
+ "edits": [
+  "control",
+  "partner_team",
+  "partner_none",
+  "rates_flip",
+  "own_team",
+  "order_flip"
+ ],
+ "flip_rate": 1.25,
+ "prompts": "queue_game_v4"
+}
