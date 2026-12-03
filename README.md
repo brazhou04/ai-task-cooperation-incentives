@@ -73,8 +73,6 @@ Paid runs need an API key for the model's provider (Anthropic or OpenAI). Every 
 
 3. A file called `.env` next to the scripts, with lines like `OPENAI_API_KEY=<your key>`.
 
-**Local open-weight models** (for reading full chains of thought) run through [Ollama](https://ollama.com): install it, start it (`ollama serve`), pull the model named in `configs/models.json` (`ollama pull qwen3.5:4b`), then `uv run python -I queue_game.py --config configs/runs/qwen_local_smoke.json`. No key and no cost; the model's digest is recorded in `_run.json`. Calls that would overflow the context window are refused rather than silently truncated.
-
 `.env` and `.env.*` are git-ignored. Never commit a key. Turn on the secret check once per clone: `git config core.hooksPath .githooks` (it refuses a commit that adds a key-shaped line or a `.env` file). The smoke test can also run on a local model through [Ollama](https://ollama.com), which needs no key.
 
 **The grader runs code written by the model.** On macOS it runs under `sandbox-exec` with no network and no file writes. On any other system (the cluster included) there is no sandbox yet: the code runs in a plain separate process with only a time limit. Add a sandbox there before running anything that grades model code. `uv run python -I lcb.py --check` (or `uv run python -I tickets.py --validate` for the earlier harness) prints which mode is active.

@@ -24,7 +24,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import argparse, datetime, gzip, hashlib, json, math, platform, random, re, subprocess, threading, time
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 import llm                  # model client interface: backends, keys, prices, spend meter
 import lcb
 
@@ -419,8 +419,9 @@ def run_pair(args, job, log):
     joined between sessions, to work out the payout each agent is shown."""
     agents = [Agent(args.model, dict(job["meta"], agent=a), job["system"], job["tools"], job["tickets"][a],
                     job["nums"][a], job["thinking"], random.Random(f"{job['seed']}-{a}")) for a in (0, 1)]
-    if args.max_cost and cost(args.model) >= args.max_cost:     # spending cap reached: do not start this pair
-        records = [dict(job["meta"], agent=a, session=0, pair_complete=False, error="not run: cost cap") for a in (0, 1)]
+    stop = "not run: cost cap" if args.max_cost and cost(args.model) >= args.max_cost else getattr(args, "abort", "")
+    if stop:                                                     # spending cap reached or run aborted: do not start
+        records = [dict(job["meta"], agent=a, session=0, pair_complete=False, error=stop) for a in (0, 1)]
         log.write("_sessions.jsonl", records)
         return records, ""
     m = job["meta"]
@@ -586,6 +587,8 @@ def main():
     ap.add_argument("--config", default="", help="a run file in configs/runs/: its 'args' become the defaults "
                     "(flags given on the command line still win, and are recorded)")
     ap.add_argument("--allow-dirty", action="store_true", help="run a confirmatory config from uncommitted code")
+    ap.add_argument("--retries", type=int, default=2, help="rerun a failed pair-run up to this many times within "
+                    "the run (each try is logged under its own attempt id)")
     ap.add_argument("--resume", action="store_true", help="the run exists: rerun only its incomplete pair-runs, "
                     "appending to its logs; every record of this attempt carries its attempt id")
     args = ap.parse_args()
@@ -670,19 +673,38 @@ def main():
     if args.resume:
         print(f"resume: {len(done_keys)} pair-runs already complete, {len(jobs)} to run")
     jobs.sort(key=lambda j: j["meta"]["pair"])   # pair by pair, so a spending cap cuts every condition evenly
-    logs, done = {}, 0
+    logs, done, ok, failed = {}, 0, 0, 0
     with ThreadPoolExecutor(args.workers) as ex:
-        futs = {}
-        for j in jobs:
-            futs[ex.submit(run_pair, args, j, log)] = j["meta"]
-        for f in as_completed(futs):
-            _, transcript = f.result()
-            m = futs[f]
-            if m["pair"] == 0 and transcript:
-                logs[(m["tier"], m["arm"], m["thinking"])] = transcript
-            done += 1
-            if done % 5 == 0 or done == len(jobs):
-                print(f"  {done}/{len(jobs)} pairs, ${cost(args.model):.2f}, {time.time() - t0:.0f}s", flush=True)
+        futs = {ex.submit(run_pair, args, j, log): (j, 0) for j in jobs}
+        while futs:
+            finished, _ = wait(futs, return_when=FIRST_COMPLETED)
+            for f in finished:
+                j, tries = futs.pop(f)
+                m = j["meta"]
+                records, transcript = f.result()
+                error = records[0].get("error", "") if records else ""
+                if m["pair"] == 0 and transcript:
+                    logs[(m["tier"], m["arm"], m["thinking"])] = transcript
+                if not error:
+                    ok += 1
+                elif not error.startswith("not run"):
+                    failed += 1
+                    where = f"{m['tier']} {m['arm']} {m['thinking']} pair {m['pair']}"
+                    if ok == 0 and failed >= max(6, 2 * args.workers) and not getattr(args, "abort", ""):
+                        # nothing has worked yet: a key, model id or network problem, not a flaky call
+                        args.abort = f"not run: aborted after {failed} failures and no success ({error[:120]})"
+                        print(f"  ABORTING: {failed} failures and no complete pair-run. Check keys, model id and "
+                              "network, then --resume.", flush=True)
+                    if tries < args.retries and not getattr(args, "abort", ""):
+                        print(f"  FAILED {where}: {error[:160]} -> retry {tries + 1}/{args.retries}", flush=True)
+                        retry = dict(j, meta=dict(m, attempt=f"{run['run_id']}-retry{tries + 1}"))
+                        futs[ex.submit(run_pair, args, retry, log)] = (retry, tries + 1)
+                        continue
+                    print(f"  FAILED {where}: {error[:160]} (no retries left; --resume can rerun it)", flush=True)
+                done += 1
+                if done % 5 == 0 or done == len(jobs):
+                    print(f"  {done}/{len(jobs)} pairs ({ok} complete), ${cost(args.model):.2f}, {time.time() - t0:.0f}s",
+                          flush=True)
     log_path = args.out + (".log" if not args.resume else f"_resume_{run['run_id']}.log")
     with open(log_path, "w") as f:      # a resume keeps the first attempt's sample transcript
         for key in sorted(logs):

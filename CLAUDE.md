@@ -32,6 +32,8 @@ The design has moved on from the proposal described further down. [NOTES.md](NOT
 
 **Next (2026-12-02).** The stake decision is settled: prompt v4 gives the agent a stake and says tickets never overlap (`docs/decisions/2026-12-02-v4-stake-and-no-overlap.md`). The plan to confirmatory runs on Haiku 5.5 and OpenAI's GPT-6 Luna (`gpt-6-luna`) is `docs/decisions/2026-12-02-prereg-draft.md` (a draft). Next paid step: the 1-pair v4 check, `configs/runs/v4_check_haiku.json`. Session 1 alone is a default choice made before any pay is shown, so it cannot be read as free-riding. See NOTES.md, sections 1, 4 and 5.
 
+**Decided 2026-12-02 (Dorian).** Option-order fix: prompt v5, choosing tickets by id in a per-decision random order (`docs/decisions/2026-12-02-option-order-confound.md`). No local open model: the compute-tier table below is historical; the study runs on Haiku 5.5 and GPT-6 Luna only. Budget: $50 per platform at most, about $30 targeted, everything included. This registration skips PR sign-off (time); the freeze is a commit.
+
 ## Commands
 
 A uv project with no dependencies (`uv sync` once; Python 3.12 from `.python-version`). Paid runs need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` in the environment, the macOS Keychain or a git-ignored `.env` (README.md, "Setup"), and the model must be priced in `configs/models.json`. Run `git config core.hooksPath .githooks` once per clone for the secret check. Details and options are in [README.md](README.md).

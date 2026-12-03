@@ -214,6 +214,9 @@ def anthropic_body(s, system, msgs, tools, thinking, schema, big):
         body["output_config"]["format"] = {"type": "json_schema", "schema": {**schema, "additionalProperties": False}}
     else:
         body["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
+    if not tools:                     # a call with no tools at all (e.g. the M5 coder)
+        for k in ("tools", "tool_choice"):
+            body.pop(k)
     return body
 
 def anthropic_norm(u):
@@ -282,6 +285,9 @@ def openai_body(s, system, msgs, tools, thinking, schema, big):
                                    "schema": {**schema, "additionalProperties": False}}}
     else:
         body["tool_choice"] = "auto"
+    if not tools:
+        for k in ("tools", "tool_choice", "parallel_tool_calls"):
+            body.pop(k)
     return body
 
 def from_openai(r):

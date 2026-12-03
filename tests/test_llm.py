@@ -25,6 +25,11 @@ class AnthropicBody(unittest.TestCase):
         b = llm.anthropic_body(HAIKU, "sys", msgs, TOOLS, False, {"type": "object", "properties": {}, "required": []}, False)
         self.assertEqual((b["max_tokens"], b["thinking"], b["tool_choice"]), (300, {"type": "disabled"}, {"type": "none"}))
         self.assertFalse(b["output_config"]["format"]["schema"]["additionalProperties"])
+        b = llm.anthropic_body(HAIKU, "sys", msgs, [], False, {"type": "object", "properties": {}, "required": []}, True)
+        self.assertNotIn("tools", b)
+        self.assertNotIn("tool_choice", b)
+        b = llm.openai_body(GPT, "sys", msgs, [], False, {"type": "object", "properties": {}, "required": []}, True)
+        self.assertFalse({"tools", "tool_choice", "parallel_tool_calls"} & set(b))
 
 
 class OpenAITranslation(unittest.TestCase):

@@ -2,6 +2,13 @@
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
 
+## 2026-12-02 (late night), Dorian (with Claude)
+
+- **Decisions (chat notes):** no local open model (too slow on a laptop; the Ollama backend stays in `llm.py`, unused; Qwen configs removed); budget ceiling $50 per platform, target about $30 each; no PR sign-off for this registration (time). Recorded in the pre-registration draft, section 8.
+- **Built:** M5, `m5_code.py` and `prompts/m5_codebook_v1.json` (cross-model blind coding, 10% double-coded, Cohen's kappa, a human coding sheet), tested on the stand-in coder. Not yet run on the pilots (it calls the APIs).
+- **Runs drop less quietly:** `queue_game.py` now prints each failed pair-run as it happens, retries it up to `--retries` times (default 2) under its own attempt id, and stops the run after a number of failures with no success.
+- **Running:** M4 on both v4 pilots (capped at $2 each); the last Luna pilot pair-run.
+
 ## 2026-12-02 (night), Dorian (with Claude)
 
 - **Found:** in the v4 pilots, Haiku's team-or-own choice follows which queue is listed first in the tool definition (own first: 0 team tickets in 18 of 18 pair-runs; team first: team work in 13 of 24), and almost no agent changes its choice over 7 sessions on either model. Written up with options in `docs/decisions/2026-12-02-option-order-confound.md` (open: a decision is needed before the freeze).
