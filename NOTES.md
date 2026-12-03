@@ -2,9 +2,17 @@
 
 15-784 Cooperative AI (CMU, Conitzer). Dorian Clay, Krishiv Singhal, Brandon Zhou.
 
-This file is the source of truth for the design and the results. Update it when a decision changes. Last updated 2026-11-27.
+This file is the source of truth for the design and the results. Update it when a decision changes. Last updated 2026-12-03 UTC (analysis documentation only; existing results unchanged).
 
 ## 1. Start here
+
+**Offline reporting (2026-12-03 UTC).** The existing v3 thinking-on records can now
+be rendered as a repetition report with allocation plots, paired Stated/Done gaps,
+coverage and quality tables. See [instructions](docs/repetition-report.md) and the
+[analysis decision](docs/decisions/2026-12-03-repetition-report.md).
+The example in `results/repetition_report_haiku_reference/` uses the original
+`lc_pilot3_check2` records; it is not a new experiment or an Ultra result. The
+experimental design and historical findings below are unchanged.
 
 ### The question
 

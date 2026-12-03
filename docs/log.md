@@ -1,12 +1,15 @@
-## 2026-12-03 — Repetition report and figures
-
-Implementing offline aggregation on codex/repetition-report from original main.
-No experiment runner changes. Inputs are original queue logs or downloaded v3
-replication checkpoints; reference previews use Haiku data only.
-
 # Progress log
 
 Newest entry on top: date, who, what ran or changed, where results live, what is next.
+
+## 2026-12-03 UTC, Codex (for Brandon)
+
+- **What changed:** added `analyze_repetitions.py` for offline aggregation of original-v3 thinking-on runs, with an HTML report, PNG/SVG figures, CSV tables and input hashes. Experiment runners and prompts are unchanged.
+- **What ran:** seven analysis tests passed, covering the saved Haiku result, matched-pair aggregation, incomplete cells, duplicate checkpoints and mixed-model rejection. Generated and visually inspected all three reference figures. No API spend.
+- **Where results live:** `results/repetition_report_haiku_reference/` is a rendering of the existing Haiku check, not new Ultra data. Commands: [repetition-report.md](repetition-report.md).
+- **Analysis decision:** [matched-repetition reporting](decisions/2026-12-03-repetition-report.md) records the bootstrap intervals and complete-counterpart rule.
+- **Status of the numbers:** exploratory. The reference has one matched repetition per condition, so no uncertainty interval is shown. No new experimental findings are added.
+- **Next:** apply the same report to downloaded Ultra checkpoints and report completeness and quality limitations alongside results.
 
 ## 2026-11-27, Krishiv
 

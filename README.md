@@ -19,6 +19,7 @@ In short: the agent reads a bare, production-style brief, plays seven sessions o
 | `NOTES.md` | Design, prompts, results and history. The source of truth |
 | `queue_game.py` | The current experiment: two live agents, Stated vs Done, seven sessions of 4 tickets with payouts |
 | `analyze_queue.py` | Tables for a `queue_game.py` run, computed from its raw records |
+| `analyze_repetitions.py` | Offline v3 thinking-on repetition report, figures and coverage checks; see [instructions](docs/repetition-report.md) |
 | `lcb.py` | LeetCode tickets (easy, medium, hard) from LiveCodeBench, and their sandboxed grader |
 | `prompts/` | Everything the agent reads, in versioned files |
 | `tests/` | Unit tests for the payout, the wording rules, the grader and the bookkeeping |
@@ -60,7 +61,9 @@ or read it directly in Python with `gzip.open(path, "rt", newline="")`.
 
 ## Setup
 
-Python 3.9 or newer. No packages to install; everything uses the standard library.
+Python 3.9 or newer. The experiment harnesses and original table analysis use the standard library.
+The optional repetition report uses Matplotlib; install it with
+`python -m pip install -r requirements-analysis.txt`.
 
 Runs on Claude models need an Anthropic API key. Put it in a file called `.env` next to the scripts:
 

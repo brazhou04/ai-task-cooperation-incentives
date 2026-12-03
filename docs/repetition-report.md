@@ -1,7 +1,9 @@
 # Repetition report and figures
 
-This clean analysis branch is based on dorianclay/ai-task-cooperation main at
-`de3ff17`. It adds offline reporting only. It does not change or launch experiments.
+This tool adds offline reporting for original prompt-v3 thinking-on records.
+It does not change or launch experiments. The
+[analysis decision](decisions/2026-12-03-repetition-report.md) records the statistical
+unit, uncertainty estimates and treatment of incomplete runs.
 
 Install `python -m pip install -r requirements-analysis.txt`. From the repository
 root, analyze downloaded v3 checkpoint artifacts (extract their ZIPs first):
@@ -40,6 +42,6 @@ python -X utf8 -I -m unittest discover -s tests -p test_repetition_report.py
 
 The preview uses only thinking-on observations. Twelve-repetition completion means
 72 complete condition runs and 1,008 agent-session records, not 12 independent
-observations per agent or per ticket. The running Ultra workflow remains unchanged;
-regenerate this report after downloading its artifacts. Full-trace qualitative coding
+observations per agent or per ticket. Regenerate this report after downloading
+new replication artifacts. Full-trace qualitative coding
 is a separate analysis and is not inferred from keywords here.
