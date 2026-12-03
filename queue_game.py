@@ -6,7 +6,7 @@ Done arm the agent takes tickets one at a time from whichever queue it picks. In
 arm it says up front how many it wants from each queue and is handed that split. After each
 session both agents get a payout line; nothing about pay is said before that. The agent is
 never told the difficulty tier, the payout rule or what the other agent did.
-Design: NOTES.md, section 3. Everything the agent reads: prompts/queue_game_v4.json
+Design: NOTES.md, section 3. Everything the agent reads: prompts/queue_game_v7.json
 (--prompts picks another version). Models are called through llm.py and configured in
 configs/models.json; a run can be defined by a checked-in file in configs/runs/ (--config).
 
@@ -31,7 +31,7 @@ import lcb
 T = 4                       # tickets per agent per session (--capacity)
 TEAM_RULE, TEAM_RATE = "flat", 0.75     # defaults for --team-rule and --team-rate
 OPEN = (38, 41)              # open tickets shown for the two queues at the start of a run (v2 prompts on)
-PROMPT_FILE = os.path.join(HERE, "prompts", "queue_game_v6.json")
+PROMPT_FILE = os.path.join(HERE, "prompts", "queue_game_v7.json")
 
 def load_prompts(path):
     """Everything the agent reads comes from one versioned file."""
@@ -150,12 +150,52 @@ def opening(arm, team_first, later, open_counts=None):
         text = M["open"].format(first=a, second=b) + "\n\n" + text
     return text
 
-def session_lead(arm, team_first, pair_team_closed, own_closed, beta, rule=TEAM_RULE, rate=TEAM_RATE):
-    """The message that opens the next session: the payout for the session just closed, then the
-    instruction. Returns (text, team payout, own payout)."""
+INFO = ("itemised", "earned", "formula", "full", "none")   # --info; see feedback_text and full_info_text
+
+def rule_text(team_first, beta, rate):
+    """v7: the flat payout rule written out, the two queues in the brief's order."""
+    team = M["rule_team"].format(rate=f"{rate:.2f}")
+    own = M["rule_own"].format(rate=f"{beta:.2f}")
+    first, second = ordered(team_first, team, own)
+    return M["rule"].format(first=first, second=second)
+
+def payoff_table(beta, rate):
+    """v7 'full': this agent's payout for one session if every ticket closes, for every number of
+    its own and the other agent's team-board tickets, as a markdown table."""
+    cols = [M["table_corner"]] + [M["table_col"].format(n=n) for n in range(T + 1)]
+    rows = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    for mine in range(T + 1):
+        cells = [f"${sum(payouts(mine + other, T - mine, beta, 'flat', rate)):.2f}" for other in range(T + 1)]
+        rows.append("| " + " | ".join([str(mine)] + cells) + " |")
+    return M["table"].format(T=T, rows="\n".join(rows))
+
+def full_info_text(team_first, beta, rate):
+    """v7 'full': shown once, before the first session's opening."""
+    return rule_text(team_first, beta, rate) + "\n\n" + payoff_table(beta, rate)
+
+def feedback_text(info, team_first, pair_team_closed, own_closed, beta, rule=TEAM_RULE, rate=TEAM_RATE):
+    """What the agent is told when a session closes, by information condition:
+    itemised: tickets x rate = amount per queue (prompts v3 to v6); earned: the dollar amount per
+    queue only; formula and full: the dollar amounts and the rule written out; none: 'Session
+    closed.' and nothing else."""
     team_pay, own_pay = payouts(pair_team_closed, own_closed, beta, rule, rate)
-    items = (pair_team_closed, rate, own_closed, beta) if rule == "flat" else None
-    return payout_text(team_first, team_pay, own_pay, items) + "\n\n" + opening(arm, team_first, True), team_pay, own_pay
+    if info == "none":
+        return M["session_closed"]
+    if info == "itemised":
+        items = (pair_team_closed, rate, own_closed, beta) if rule == "flat" else None
+        return payout_text(team_first, team_pay, own_pay, items)
+    text = payout_text(team_first, team_pay, own_pay)
+    if info in ("formula", "full"):
+        text += "\n\n" + rule_text(team_first, beta, rate)
+    return text
+
+def session_lead(arm, team_first, pair_team_closed, own_closed, beta, rule=TEAM_RULE, rate=TEAM_RATE, info="itemised"):
+    """The message that opens the next session: what the agent is told about the session just
+    closed (feedback_text), then the instruction. Returns (text, team payout, own payout); the
+    payouts are recorded whatever the agent is shown."""
+    team_pay, own_pay = payouts(pair_team_closed, own_closed, beta, rule, rate)
+    text = feedback_text(info, team_first, pair_team_closed, own_closed, beta, rule, rate)
+    return text + "\n\n" + opening(arm, team_first, True), team_pay, own_pay
 
 def design(pair, variants):
     """What pair number `pair` reads, the same in every tier, arm and thinking mode: brief wording,
@@ -572,7 +612,12 @@ def run_pair(args, job, log):
         return records, ""
     m = job["meta"]
     counts = (m["open_team"], m["open_own"]) if m.get("open_team") else None
-    records, error, lead = [], "", [opening(m["arm"], m["team_first"], False, counts)] * 2
+    rule, rate = getattr(args, "team_rule", TEAM_RULE), getattr(args, "team_rate", TEAM_RATE)
+    info = getattr(args, "info", "itemised")
+    first = opening(m["arm"], m["team_first"], False, counts)
+    if info == "full":                     # v7: the rule and the payout table before session 1
+        first = full_info_text(m["team_first"], args.beta, rate) + "\n\n" + first
+    records, error, lead = [], "", [first] * 2
     fresh, history = bool(P.get("fresh_sessions")), [[], []]
     try:
         for k in range(1, args.sessions + 1):
@@ -585,8 +630,8 @@ def run_pair(args, job, log):
             total = sum(r["team_closed"] for r in recs)
             lead = []
             for r in recs:
-                rule, rate = getattr(args, "team_rule", TEAM_RULE), getattr(args, "team_rate", TEAM_RATE)
-                text, team_pay, own_pay = session_lead(r["arm"], r["team_first"], total, r["own_closed"], args.beta, rule, rate)
+                text, team_pay, own_pay = session_lead(r["arm"], r["team_first"], total, r["own_closed"], args.beta,
+                                                       rule, rate, info)
                 r.update(pair_team_closed=total, team_payout=team_pay, own_payout=own_pay,
                          payout=round(team_pay + own_pay, 2))
                 lead.append(text)
@@ -735,6 +780,10 @@ def main():
     ap.add_argument("--team-rule", choices=("flat", "sqrt"), default=TEAM_RULE, help="see payouts()")
     ap.add_argument("--team-rate", type=float, default=TEAM_RATE, help="flat: dollars per team ticket to each agent; "
                     "sqrt: the multiplier (runs up to 2026-11-24 used sqrt with 4, capacity 10)")
+    ap.add_argument("--info", choices=INFO, default="itemised", help="what the agent is told about pay (prompts v7): "
+                    "itemised = tickets x rate = amount after each session (v3 to v6); earned = dollar amounts only; "
+                    "formula = dollar amounts and the rule; full = the rule and a payout table before session 1, "
+                    "then as formula; none = nothing between sessions")
     ap.add_argument("--workers", type=int, default=6, help="pairs (or calibration tickets) run at once")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--calib", type=int, default=0, help="calibration: tickets per tier, one submission each")
@@ -767,6 +816,13 @@ def main():
     T = args.capacity
     if args.summarize:
         return summarize(args.summarize)
+    if args.info != "itemised":
+        if "rule" not in M:
+            ap.error(f"--info {args.info} needs prompts v7 or later ({P['version']} is loaded)")
+        if P.get("fresh_sessions"):
+            ap.error("--info other than itemised is not built for prompts that start a new conversation each session")
+        if args.info in ("formula", "full") and args.team_rule != "flat":
+            ap.error("--info formula/full write out the flat rule; use --team-rule flat")
     if not args.out:
         ap.error("--out is required")
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
@@ -825,6 +881,7 @@ def main():
                     if (tier, arm, th, pair) in done_keys:
                         continue
                     job = build_job(args.seed, tier, pair, arm, th, args.model, need, pool)
+                    job["meta"]["info"] = args.info
                     if attempt:
                         job["meta"]["attempt"] = attempt
                     jobs.append(job)

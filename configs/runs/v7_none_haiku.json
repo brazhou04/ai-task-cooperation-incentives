@@ -1,0 +1,23 @@
+{
+ "name": "v7_none_haiku",
+ "confirmatory": false,
+ "purpose": "Presentation run (2026-12-03): prompt v7 (v6 wording, all seven sessions in one conversation), information condition 'none': nothing between sessions ('Session closed.'). 12 pairs per condition (one per wording combination), medium tier, both arms, thinking off and on; the same pairs and tickets in every condition and on both models. Design: docs/decisions/2026-12-03-v7-information-conditions.md.",
+ "args": {
+  "model": "claude-haiku-5-5",
+  "prompts": "prompts/queue_game_v7.json",
+  "info": "none",
+  "tiers": "medium",
+  "arms": "stated,done",
+  "thinking": "off,on",
+  "pairs": 12,
+  "sessions": 7,
+  "capacity": 4,
+  "beta": 1.0,
+  "team_rule": "flat",
+  "team_rate": 0.75,
+  "workers": 6,
+  "seed": 0,
+  "max_cost": 7.0,
+  "out": "results/v7_none_haiku/v7_none_haiku"
+ }
+}
