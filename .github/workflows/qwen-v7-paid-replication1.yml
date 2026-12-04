@@ -24,10 +24,10 @@ jobs:
       - name: Restore original Chutes records
         uses: actions/download-artifact@v4
         with:
-          name: qwen-v7-paid-replication1-chutes-medium
-          run-id: 47229196581
+          name: qwen-v7-paid-replication1-chutes-complete
+          run-id: 47238499020
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: results/qwen_v7_prior_chutes
+          path: results/qwen_v7_previous_continuation
       - name: Offline tests
         run: |
           python -I -m unittest discover -s tests -v
@@ -48,13 +48,13 @@ jobs:
       - name: First replication - seven sessions, all eight cells
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_qwen_v7.py --initial-replication --paid-run --provider chutes/fp8 --budget 3.16 --out results/qwen_v7_replication1_chutes_remaining --request-limit 1200 --continue-from results/qwen_v7_prior_chutes/qwen_v7_replication1_chutes_medium
+        run: python -I run_qwen_v7.py --initial-replication --paid-run --provider chutes/fp8 --budget 3.16 --out results/qwen_v7_replication1_chutes_remaining --request-limit 1200 --continue-from results/qwen_v7_previous_continuation/qwen_v7_replication1_chutes_remaining
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qwen-v7-paid-replication1-chutes-complete
+          name: qwen-v7-paid-replication1-chutes-resumed
           path: |
             results/qwen_v7_replication1_chutes_remaining
             results/qwen_v7_offline
-            results/qwen_v7_prior_chutes
+            results/qwen_v7_previous_continuation
           retention-days: 30

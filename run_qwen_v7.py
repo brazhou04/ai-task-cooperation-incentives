@@ -71,10 +71,12 @@ def audit(rows, calls, sessions):
 
 
 
-def import_completed(source, out, identity, grader):
+def validate_continuation(source, identity):
     old = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
-    if old['git'] != ['4019b44ab310b0c9137efaa2161d0f4828a2f726', False]:
-        raise SystemExit('Continuation requires the original Chutes source commit')
+    allowed = ['4019b44ab310b0c9137efaa2161d0f4828a2f726',
+               'aa7b6d71c043f0440da5a5f34cd04ca604a50736']
+    if old['git'][0] not in allowed or old['git'][1]:
+        raise SystemExit('Continuation requires a reviewed Chutes source commit')
     prior = old['identity']
     for key, value in identity.items():
         if key not in ('sources', 'budget') and prior.get(key) != value:
@@ -82,25 +84,80 @@ def import_completed(source, out, identity, grader):
     for name, value in identity['sources'].items():
         if name != 'run_qwen_v7.py' and prior['sources'].get(name) != value:
             raise SystemExit('Continuation experimental source changed: ' + name)
+    return old
+
+
+def restore_responses(source, out, identity):
+    """Replay settled responses, retaining every reservation for failed requests."""
+    import shutil
+    old = validate_continuation(source, identity)
+    if old['git'][0] != 'aa7b6d71c043f0440da5a5f34cd04ca604a50736':
+        return  # Original first cell is imported without sharing its separate budget.
+    if identity['budget'] != old['identity']['budget']:
+        raise SystemExit('Replayed continuation must retain its original cumulative budget')
+    marker = out / 'restored-responses.json'
+    if marker.exists():
+        return
+    if (out / 'api/attempts.jsonl').exists():
+        raise SystemExit('Refusing to overwrite an active request ledger')
+    shutil.copy2(source / 'api/attempts.jsonl', out / 'api/attempts.jsonl')
+    replayed, rejected, expected = 0, [], {}
+    for file in (source / 'api/cache').glob('*.json'):
+        record = json.loads(file.read_text(encoding='utf-8'))
+        expected[backend.digest(record['context'])] = backend.digest(record['request'])
+        if 'error' in record['response']:
+            rejected.append({'file': file.name, 'context': record['context'],
+                             'error': record['response']['error']})
+            continue  # Error and reservation remain in the original artifact/ledger.
+        backend.convert(record['response'], paid=True)
+        (out / 'api/cache').mkdir(exist_ok=True)
+        shutil.copy2(file, out / 'api/cache' / file.name)
+        replayed += 1
+    shutil.copytree(source / 'grades', out / 'grades', dirs_exist_ok=True)
+    backend.atomic(out / 'replay-requests.json', expected)
+    backend.atomic(marker, {'source_run': 47238499020, 'replayed_responses': replayed,
+        'excluded_error_responses': rejected, 'failed_request_reservations_retained': True})
+
+
+
+def guard_replay(client, out):
+    path = out / 'replay-requests.json'
+    if not path.exists():
+        return
+    expected = json.loads(path.read_text())
+    complete = client.complete
+    def guarded(body, context):
+        body['provider']['only'] = [client.provider]
+        body['provider']['max_price'] = dict(backend.PAID_PROVIDERS[client.requested_provider])
+        prior = expected.get(backend.digest(context))
+        if prior is not None and backend.digest(body) != prior:
+            raise RuntimeError('Replay request differs from saved original; refusing new API spend')
+        return complete(body, context)
+    client.complete = guarded
+
+
+def import_completed(source, out, identity, grader):
+    old = validate_continuation(source, identity)
     if json.loads((source / 'grader.json').read_text()) != grader:
         raise SystemExit('Continuation grader image changed')
-    name = 'pair-0-none-stated.json'
-    raw = (source / name).read_text(encoding='utf-8')
-    record = json.loads(raw)
-    checked = audit(record['sessions'], record['calls'], identity['sessions'])
-    if not checked['passed']:
-        raise SystemExit('Prior cell has a blocking completion failure')
-    record['original_audit'] = record['audit']
-    record['audit'] = checked
-    record['imported_from'] = {'run_id': 47229196581, 'record_hash': backend.digest(raw),
-                               'source_commit': old['git'][0]}
-    target = out / name
-    if target.exists() and json.loads(target.read_text(encoding='utf-8')) != record:
-        raise SystemExit('Imported cell conflicts with existing record')
-    backend.atomic(target, record)
+    imported = []
+    for file in sorted(source.glob('pair-*.json')):
+        raw = file.read_text(encoding='utf-8')
+        record = json.loads(raw)
+        checked = audit(record['sessions'], record['calls'], identity['sessions'])
+        if not checked['passed']:
+            continue  # Reconstruct the incomplete cell using exact cached responses.
+        record.setdefault('original_audit', record['audit'])
+        record['audit'] = checked
+        record['imported_from'] = {'record_hash': backend.digest(raw),
+                                  'source_commit': old['git'][0]}
+        target = out / file.name
+        if target.exists() and json.loads(target.read_text(encoding='utf-8')) != record:
+            raise SystemExit('Imported cell conflicts with existing record')
+        backend.atomic(target, record)
+        imported.append(file.name)
     backend.atomic(out / 'continuation.json', {'prior_manifest': old,
-        'prior_reported_cost': 0.3088415104, 'prior_total_conservative_exposure': 1.8341376544,
-        'imported_cell': name, 'request_history_in_prior_artifact': True})
+        'imported_cells': imported, 'original_artifacts_preserved': True})
 
 
 def main():
@@ -176,10 +233,13 @@ def main():
             'request_limit': args.request_limit})
     if not args.offline:
         llm.check_ready(selected_model)
+        if args.continue_from:
+            restore_responses(args.continue_from, out, identity)
         backend.CLIENT = backend.Client(out / 'api', args.request_limit,
             rpm=60 if args.paid_run else 15, paid=args.paid_run, budget=args.budget,
             provider=args.provider if args.paid_run else None)
         backend.CLIENT.preflight()
+        guard_replay(backend.CLIENT, out)
         grader = Grader(out / 'grades')
         grader.validate()
         lcb.grade = grader
