@@ -8,7 +8,7 @@ concurrency:
   group: qwen-v7-paid-replication1
   cancel-in-progress: false
 jobs:
-  smoke:
+  replication:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -21,8 +21,8 @@ jobs:
       - name: Restore original Chutes records
         uses: actions/download-artifact@v4
         with:
-          name: qwen-v7-paid-replication1-chutes-complete
-          run-id: 47238499020
+          name: qwen-v7-paid-replication1-chutes-resumed
+          run-id: 47271774015
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: results/qwen_v7_previous_continuation
       - name: Offline tests
@@ -31,7 +31,7 @@ jobs:
           python -I run_qwen_v7.py --smoke --offline --out results/qwen_v7_offline
       - name: Pinned paid provider availability gate
         run: |
-          python -c "from openrouter_v7 import Client; Client('results/qwen_v7_replication1_chutes_remaining/api', 1200, paid=True, budget=3.09, provider='chutes/fp8').preflight()"
+          python -c "from openrouter_v7 import Client; Client('results/qwen_v7_replication1_chutes_remaining/api', 1200, paid=True, budget=8.09, provider='chutes/fp8').preflight()"
       - name: Prepare original tickets and isolated grader
         run: |
           mkdir -p data/livecodebench
@@ -45,11 +45,11 @@ jobs:
       - name: First replication - seven sessions, all eight cells
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_qwen_v7.py --initial-replication --paid-run --provider chutes/fp8 --budget 3.09 --out results/qwen_v7_replication1_chutes_remaining --request-limit 1200 --continue-from results/qwen_v7_previous_continuation/qwen_v7_replication1_chutes_remaining
+        run: python -I run_qwen_v7.py --initial-replication --paid-run --provider chutes/fp8 --budget 8.09 --out results/qwen_v7_replication1_chutes_remaining --request-limit 1200 --continue-from results/qwen_v7_previous_continuation/qwen_v7_replication1_chutes_remaining
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: qwen-v7-paid-replication1-chutes-resumed
+          name: qwen-v7-paid-replication1-budget10
           path: |
             results/qwen_v7_replication1_chutes_remaining
             results/qwen_v7_offline

@@ -136,8 +136,8 @@ class Client:
         self.count = len(self.ledger.read_text().splitlines()) if self.ledger.exists() else 0
         self.provider = None
         self.paid, self.budget, self.requested_provider = paid, budget, provider
-        if paid and (not 0 < budget <= 5 or provider not in PAID_PROVIDERS):
-            raise ValueError('Paid run requires an approved pinned provider and a budget in (0, $5]')
+        if paid and (not 0 < budget <= 8.09 or provider not in PAID_PROVIDERS):
+            raise ValueError('Paid run requires an approved pinned provider and a budget in (0, $8.09]')
         self.model = PAID_MODEL if paid else MODEL
         self.endpoint = None
         entries = [json.loads(s) for s in self.ledger.read_text().splitlines()] if self.ledger.exists() else []

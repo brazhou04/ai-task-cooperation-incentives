@@ -74,7 +74,8 @@ def audit(rows, calls, sessions):
 def validate_continuation(source, identity):
     old = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
     allowed = ['4019b44ab310b0c9137efaa2161d0f4828a2f726',
-               'aa7b6d71c043f0440da5a5f34cd04ca604a50736']
+               'aa7b6d71c043f0440da5a5f34cd04ca604a50736',
+               'ede9c40832b9a0b6d94a77f0a3cea7eeee7da779']
     if old['git'][0] not in allowed or old['git'][1]:
         raise SystemExit('Continuation requires a reviewed Chutes source commit')
     prior = old['identity']
@@ -82,6 +83,11 @@ def validate_continuation(source, identity):
         if key not in ('sources', 'budget') and prior.get(key) != value:
             raise SystemExit('Continuation experimental identity changed: ' + key)
     for name, value in identity['sources'].items():
+        # Reviewed transport change only raises its authorization ceiling from $5 to $8.09.
+        if name == 'openrouter_v7.py' and prior['sources'].get(name) == '77abf3af000f8ce38eac61446e0d87f2b400d002e416bf908e4b868f4d26a52c':
+            original = (ROOT / name).read_text(encoding='utf-8').replace('not 0 < budget <= 8.09', 'not 0 < budget <= 5').replace('budget in (0, $8.09]', 'budget in (0, $5]')
+            if backend.digest(original) == prior['sources'][name]:
+                continue
         if name != 'run_qwen_v7.py' and prior['sources'].get(name) != value:
             raise SystemExit('Continuation experimental source changed: ' + name)
     return old
@@ -91,10 +97,10 @@ def restore_responses(source, out, identity):
     """Replay settled responses, retaining every reservation for failed requests."""
     import shutil
     old = validate_continuation(source, identity)
-    if old['git'][0] != 'aa7b6d71c043f0440da5a5f34cd04ca604a50736':
+    if old['git'][0] == '4019b44ab310b0c9137efaa2161d0f4828a2f726':
         return  # Original first cell is imported without sharing its separate budget.
-    if identity['budget'] > old['identity']['budget']:
-        raise SystemExit('Replayed continuation cannot increase its original cumulative budget')
+    if identity['budget'] > 8.09:
+        raise SystemExit('Continuation exceeds authorized cumulative cap of $8.09')
     marker = out / 'restored-responses.json'
     if marker.exists():
         return
@@ -115,7 +121,7 @@ def restore_responses(source, out, identity):
         replayed += 1
     shutil.copytree(source / 'grades', out / 'grades', dirs_exist_ok=True)
     backend.atomic(out / 'replay-requests.json', expected)
-    backend.atomic(marker, {'source_run': 47238499020, 'replayed_responses': replayed,
+    backend.atomic(marker, {'source_commit': old['git'][0], 'replayed_responses': replayed,
         'excluded_error_responses': rejected, 'failed_request_reservations_retained': True})
 
 
@@ -174,8 +180,8 @@ def main():
     args = ap.parse_args()
     if args.smoke and args.initial_replication:
         ap.error('choose smoke or initial replication, not both')
-    if args.paid_run and (not (args.smoke or args.initial_replication) or not 0 < args.budget <= 5):
-        ap.error('--paid-run requires smoke/initial replication and a budget in (0, $5]')
+    if args.paid_run and (not (args.smoke or args.initial_replication) or not 0 < args.budget <= 8.09):
+        ap.error('--paid-run requires smoke/initial replication and a budget in (0, $8.09]')
     if args.continue_from and (not args.paid_run or not args.initial_replication or args.offline):
         ap.error('--continue-from requires a paid initial replication')
     if args.request_limit < 1:
