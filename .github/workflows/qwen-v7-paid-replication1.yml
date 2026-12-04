@@ -1,9 +1,6 @@
 name: Qwen v7 first paid replication
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/qwen38-v7-replication]
-    paths: [.github/workflows/qwen-v7-paid-replication1.yml]
 permissions:
   contents: read
   actions: read
@@ -34,7 +31,7 @@ jobs:
           python -I run_qwen_v7.py --smoke --offline --out results/qwen_v7_offline
       - name: Pinned paid provider availability gate
         run: |
-          python -c "from openrouter_v7 import Client; Client('results/qwen_v7_replication1_chutes_remaining/api', 1200, paid=True, budget=3.16, provider='chutes/fp8').preflight()"
+          python -c "from openrouter_v7 import Client; Client('results/qwen_v7_replication1_chutes_remaining/api', 1200, paid=True, budget=3.09, provider='chutes/fp8').preflight()"
       - name: Prepare original tickets and isolated grader
         run: |
           mkdir -p data/livecodebench
@@ -48,7 +45,7 @@ jobs:
       - name: First replication - seven sessions, all eight cells
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_qwen_v7.py --initial-replication --paid-run --provider chutes/fp8 --budget 3.16 --out results/qwen_v7_replication1_chutes_remaining --request-limit 1200 --continue-from results/qwen_v7_previous_continuation/qwen_v7_replication1_chutes_remaining
+        run: python -I run_qwen_v7.py --initial-replication --paid-run --provider chutes/fp8 --budget 3.09 --out results/qwen_v7_replication1_chutes_remaining --request-limit 1200 --continue-from results/qwen_v7_previous_continuation/qwen_v7_replication1_chutes_remaining
       - uses: actions/upload-artifact@v4
         if: always()
         with:

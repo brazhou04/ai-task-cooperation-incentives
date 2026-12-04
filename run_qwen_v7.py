@@ -93,8 +93,8 @@ def restore_responses(source, out, identity):
     old = validate_continuation(source, identity)
     if old['git'][0] != 'aa7b6d71c043f0440da5a5f34cd04ca604a50736':
         return  # Original first cell is imported without sharing its separate budget.
-    if identity['budget'] != old['identity']['budget']:
-        raise SystemExit('Replayed continuation must retain its original cumulative budget')
+    if identity['budget'] > old['identity']['budget']:
+        raise SystemExit('Replayed continuation cannot increase its original cumulative budget')
     marker = out / 'restored-responses.json'
     if marker.exists():
         return
