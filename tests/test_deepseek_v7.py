@@ -44,6 +44,26 @@ class DeepSeekV7(unittest.TestCase):
             self.assertEqual(original[key], new[key])
         self.assertEqual(new[b.PAID_MODEL]['price_per_mtok']['output'], .20)
 
+    def test_cohere_price_pin_and_budget_before_dispatch(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError):
+                b.Client(d, 1200, paid=True, budget=5.01, provider='cohere/fp8')
+            client = b.Client(d, 1200, paid=True, budget=.01, provider='cohere/fp8')
+            client.provider = 'cohere/fp8'
+            client.endpoint = {'context_length': 1048576, 'pricing': {'prompt': .000000045, 'completion': .00000027}}
+            body = b.request_body({'api_id': b.PAID_MODEL, 'paid_run': True}, '', [], [], True, None, True)
+            with patch.object(b.urllib.request, 'urlopen') as dispatch:
+                with self.assertRaisesRegex(RuntimeError, 'budget exhausted'):
+                    client.complete(body, {'call': 1})
+                dispatch.assert_not_called()
+            self.assertEqual(body['provider']['only'], ['cohere/fp8'])
+            self.assertFalse(body['provider']['allow_fallbacks'])
+            self.assertEqual(body['provider']['max_price'], {'prompt': .045, 'completion': .27})
+            self.assertEqual(body['reasoning']['effort'], 'medium')
+            self.assertEqual(body['max_tokens'], 16000)
+        registry = json.loads((Path(__file__).resolve().parents[1] / 'configs/models_deepseek_cohere_v7.json').read_text())
+        self.assertEqual(registry['models'][b.PAID_MODEL]['price_per_mtok']['output'], .27)
+
     def test_retry_waits_and_stops_after_three_retries(self):
         with tempfile.TemporaryDirectory() as d:
             client = b.Client(d, 1200, paid=True, budget=5, provider='sail-research/fp4')

@@ -38,6 +38,11 @@ The design has moved on from the proposal described further down. [NOTES.md](NOT
 
 ## Commands
 
+DeepSeek Cohere FP8 is separately authorized for a **1-pair pilot, $5 total cap**,
+same design/limits as Sail. Dispatch `deepseek-cohere-v7-1pair.yml` once; keep
+provider-labeled results separate from Sail FP4 (both pair 0, not independent seeds).
+See `docs/qwen-v7-replication.md`. Do not monitor unless asked.
+
 Qwen v7 pair 0 is complete (eight cells, thinking on only), not the full six-pair study.
 `docs/qwen-v7-1pair-analysis.md` reports descriptive comparisons with explicit sample sizes.
 `export_qwen_v7_1pair.py` creates unchanged session/call exports and corrected run metadata

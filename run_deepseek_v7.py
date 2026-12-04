@@ -73,7 +73,6 @@ def audit(rows, calls, sessions):
 
 def main():
     from functools import partial
-    llm.load_models = partial(llm.load_models, str(ROOT / 'configs/models_deepseek_v7.json'))
     llm.BACKENDS['openrouter'] = backend.generate
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--smoke', action='store_true')
@@ -86,6 +85,9 @@ def main():
     ap.add_argument('--continue-from', type=Path)
     ap.add_argument('--request-limit', type=int, default=400)
     args = ap.parse_args()
+    registry = ('configs/models_deepseek_cohere_v7.json' if args.provider == 'cohere/fp8'
+                else 'configs/models_deepseek_v7.json')
+    llm.load_models = partial(llm.load_models, str(ROOT / registry))
     if args.smoke and args.initial_replication:
         ap.error('choose smoke or initial replication, not both')
     if args.paid_run and (not (args.smoke or args.initial_replication) or not 0 < args.budget <= 5):
@@ -129,7 +131,7 @@ def main():
                 if [s['ticket'] for s in row['slots']] != expected:
                     raise SystemExit('Ticket sequence differs from Luna logs')
     sources = ['queue_game.py', 'lcb.py', 'llm.py', 'openrouter_deepseek_v7.py', 'isolated_grader.py',
-               'run_deepseek_v7.py', 'resume_deepseek_v7.py', 'prompts/queue_game_v7.json', 'configs/models_deepseek_v7.json']
+               'run_deepseek_v7.py', 'resume_deepseek_v7.py', 'prompts/queue_game_v7.json', registry]
     identity = {'configs': configs, 'sessions': sessions, 'pairs': pairs, 'offline': args.offline,
                 'actual_model': selected_model, 'paid_run': args.paid_run, 'budget': args.budget,
                 'provider': args.provider if args.paid_run else None,

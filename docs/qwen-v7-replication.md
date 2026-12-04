@@ -1,5 +1,29 @@
 # Qwen3.8 27B v7 replication
 
+## Separate DeepSeek Cohere pilot — 1 pair (2026-12-04)
+
+User authorized an additional Cohere pilot with the same limits as Sail: **$5 total
+for this separate Cohere run**, pair 0 only across eight cells, seven sessions,
+four tickets per agent, thinking on with medium reasoning, 16K work / 4K probe
+output limits, 1,200-request cap and six-hour job timeout. Pin `cohere/fp8`, with
+no provider fallback; keep original v7 prompts, tickets, rewards and continuous
+history. Keep the same bounded temporary-error retries (180/360/720 seconds,
+respecting longer Retry-After up to 900 seconds). Retries reserve budget too.
+
+This is a new provider-specific pilot from the start, with no Sail responses or
+completed cells imported. Cohere FP8 differs from Sail FP4; results must retain
+the provider label and must not be pooled as two independent seeds (both use
+pair 0). Cohere public endpoint preflight confirmed 1,048,576 context, required
+reasoning/tools/structured output support, and prices $0.045/M input, $0.27/M
+output, $0.0025/M cached input. Runtime usage.cost controls reported spending;
+conservative reservations enforce the cap.
+
+Workflow: `.github/workflows/deepseek-cohere-v7-1pair.yml`; artifact:
+`deepseek-cohere-v7-1pair`; output: `results/deepseek_v7_cohere_1pair`.
+Separate concurrency group and ledger permit the existing Sail job to continue.
+Paid execution is manual dispatch only; the registration push skips the job.
+No ongoing monitoring requested. Qwen and the running Sail job remain unchanged.
+
 Completed: **1 pair (pair 0), eight cells, thinking on only**. The other five pairs
 have not been run. See [the 1-pair analysis](qwen-v7-1pair-analysis.md) for results,
 explicitly sized Luna/Haiku comparisons, quality limitations and v7 export instructions.
