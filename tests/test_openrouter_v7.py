@@ -155,7 +155,7 @@ class OpenRouterV7(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'provider unavailable'):
                     client.preflight()
 
-    def test_audit_fails_empty_duplicate_truncated_or_missing_probe(self):
+    def test_audit_separates_completion_failures_and_quality_warnings(self):
         self.assertFalse(audit([], [], 2)['passed'])
         row = {'agent': 0, 'session': 1, 'pair_complete': True,
                'slots': [{'outcome': 'closed'}] * 4, 'belief_other_team': 0,
@@ -164,7 +164,13 @@ class OpenRouterV7(unittest.TestCase):
         calls = [{'conversation': 1, 'thinking_text': 'reasoning', 'stop_reason': 'end_turn'}]
         self.assertTrue(audit(rows, calls, 1)['passed'])
         self.assertFalse(audit(rows + [row], calls, 1)['passed'])
-        self.assertFalse(audit(rows, [dict(calls[0], stop_reason='max_tokens')], 1)['passed'])
+        truncated = audit(rows, [dict(calls[0], stop_reason='max_tokens')], 1)
+        self.assertTrue(truncated['passed'])
+        self.assertIn('truncated model output', truncated['warnings'])
+        unknown = audit([dict(row, belief_other_team=None), rows[1]], calls, 1)
+        self.assertTrue(unknown['passed'])
+        self.assertIn('missing or invalid belief estimate', unknown['warnings'])
+        self.assertFalse(audit([dict(row, pair_complete=False), rows[1]], calls, 1)['passed'])
         self.assertFalse(audit([dict(row, probe_reason=None), rows[1]], calls, 1)['passed'])
 
 

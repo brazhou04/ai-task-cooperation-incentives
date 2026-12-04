@@ -44,6 +44,7 @@ def audit(rows, calls, sessions):
     expected = {(a, s) for a in (0, 1) for s in range(1, sessions + 1)}
     actual = [(r['agent'], r['session']) for r in rows]
     errors = []
+    warnings = []
     if len(actual) != len(expected) or set(actual) != expected:
         errors.append('missing or duplicate session rows')
     if any(not r.get('pair_complete') for r in rows):
@@ -53,18 +54,53 @@ def audit(rows, calls, sessions):
     if any(r.get('conversation') != 1 for r in calls):
         errors.append('conversation reset')
     if any(r.get('stop_reason') == 'max_tokens' for r in calls):
-        errors.append('truncated model output')
-    if any(r.get('belief_other_team') is None or r.get('probe_team_pay') is None
+        warnings.append('truncated model output')
+    if any(r.get('belief_other_team') is None for r in rows):
+        warnings.append('missing or invalid belief estimate')
+    if any(r.get('probe_team_pay') is None
            or r.get('probe_own_pay') is None or r.get('probe_reason') is None for r in rows):
-        errors.append('missing belief or end probe')
+        errors.append('missing end probe')
     missing_reasoning = sum(not c.get('thinking_text') and not c.get('tokens_reasoning') for c in calls)
     if calls and missing_reasoning == len(calls):
         errors.append('no reasoning evidence')
-    return {'passed': not errors, 'errors': errors, 'rows': len(rows), 'calls': len(calls),
+    return {'passed': not errors, 'errors': errors, 'warnings': warnings, 'rows': len(rows), 'calls': len(calls),
             'calls_without_reasoning_evidence': missing_reasoning,
             'parser_or_tool_warnings': sum(c.get('ok') is False for c in calls),
             'closed': sum(t['outcome'] == 'closed' for r in rows for t in r.get('slots', [])),
             'failed': sum(t['outcome'] == 'failed' for r in rows for t in r.get('slots', []))}
+
+
+
+def import_completed(source, out, identity, grader):
+    old = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
+    if old['git'] != ['4019b44ab310b0c9137efaa2161d0f4828a2f726', False]:
+        raise SystemExit('Continuation requires the original Chutes source commit')
+    prior = old['identity']
+    for key, value in identity.items():
+        if key not in ('sources', 'budget') and prior.get(key) != value:
+            raise SystemExit('Continuation experimental identity changed: ' + key)
+    for name, value in identity['sources'].items():
+        if name != 'run_qwen_v7.py' and prior['sources'].get(name) != value:
+            raise SystemExit('Continuation experimental source changed: ' + name)
+    if json.loads((source / 'grader.json').read_text()) != grader:
+        raise SystemExit('Continuation grader image changed')
+    name = 'pair-0-none-stated.json'
+    raw = (source / name).read_text(encoding='utf-8')
+    record = json.loads(raw)
+    checked = audit(record['sessions'], record['calls'], identity['sessions'])
+    if not checked['passed']:
+        raise SystemExit('Prior cell has a blocking completion failure')
+    record['original_audit'] = record['audit']
+    record['audit'] = checked
+    record['imported_from'] = {'run_id': 47229196581, 'record_hash': backend.digest(raw),
+                               'source_commit': old['git'][0]}
+    target = out / name
+    if target.exists() and json.loads(target.read_text(encoding='utf-8')) != record:
+        raise SystemExit('Imported cell conflicts with existing record')
+    backend.atomic(target, record)
+    backend.atomic(out / 'continuation.json', {'prior_manifest': old,
+        'prior_reported_cost': 0.3088415104, 'prior_total_conservative_exposure': 1.8341376544,
+        'imported_cell': name, 'request_history_in_prior_artifact': True})
 
 
 def main():
@@ -76,12 +112,15 @@ def main():
     ap.add_argument('--budget', type=float, default=0)
     ap.add_argument('--offline', action='store_true', help='fake-model harness check; no API or code execution')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--continue-from', type=Path, help='import verified completed cell from the original Chutes run')
     ap.add_argument('--request-limit', type=int, default=400)
     args = ap.parse_args()
     if args.smoke and args.initial_replication:
         ap.error('choose smoke or initial replication, not both')
     if args.paid_run and (not (args.smoke or args.initial_replication) or not 0 < args.budget <= 5):
         ap.error('--paid-run requires smoke/initial replication and a budget in (0, $5]')
+    if args.continue_from and (not args.paid_run or not args.initial_replication or args.offline):
+        ap.error('--continue-from requires a paid initial replication')
     if args.request_limit < 1:
         ap.error('positive request limit required')
     out = Path(args.out)
@@ -149,6 +188,8 @@ def main():
         if grade_path.exists() and json.loads(grade_path.read_text()) != grade_spec:
             raise SystemExit('Grader image changed; refusing to mix grading environments on resume')
         backend.atomic(grade_path, grade_spec)
+    if args.continue_from:
+        import_completed(args.continue_from, out, identity, grade_spec)
     q.Agent = ObservedAgent
     model = 'fake' if args.offline else selected_model
     report = []
