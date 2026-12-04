@@ -230,3 +230,5 @@ data/livecodebench/
 
 # Qwen raw transcripts/checkpoints remain artifact files, not Git source.
 results/qwen_v7*/
+
+results/deepseek_v7*/
