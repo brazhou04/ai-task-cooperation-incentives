@@ -1,6 +1,9 @@
 name: DeepSeek v7 first replication ($2 cap)
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/qwen38-v7-replication]
+    paths: [.github/workflows/deepseek-v7-replication1.yml]
 permissions:
   contents: read
 concurrency:
@@ -8,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   replication:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
