@@ -38,6 +38,12 @@ The design has moved on from the proposal described further down. [NOTES.md](NOT
 
 ## Commands
 
+Qwen v7 pair 0 is complete (eight cells, thinking on only), not the full six-pair study.
+`docs/qwen-v7-1pair-analysis.md` reports descriptive comparisons with explicit sample sizes.
+`export_qwen_v7_1pair.py` creates unchanged session/call exports and corrected run metadata
+under ignored `results/qwen_v7_1pair_export/v7_<info>_qwen38_1pair/`.
+Raw artifact records remain authoritative; no independent-pair uncertainty is estimable at n=1.
+
 A uv project with no dependencies (`uv sync` once; Python 3.12 from `.python-version`). Paid runs need `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` in the environment, the macOS Keychain or a git-ignored `.env` (README.md, "Setup"), and the model must be priced in `configs/models.json`. Run `git config core.hooksPath .githooks` once per clone for the secret check. Details and options are in [README.md](README.md).
 
 - Build and check the LeetCode tickets (free): `uv run python -I lcb.py --build`, then `uv run python -I lcb.py --check`

@@ -1,5 +1,9 @@
 # Qwen3.8 27B v7 replication
 
+Completed: **1 pair (pair 0), eight cells, thinking on only**. The other five pairs
+have not been run. See [the 1-pair analysis](qwen-v7-1pair-analysis.md) for results,
+explicitly sized Luna/Haiku comparisons, quality limitations and v7 export instructions.
+
 ## Scope
 
 Requested 2026-12-03: implement Dorian's v7 study on Qwen3.8 27B, thinking **on only**,
