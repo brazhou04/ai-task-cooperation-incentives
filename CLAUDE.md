@@ -38,6 +38,11 @@ The design has moved on from the proposal described further down. [NOTES.md](NOT
 
 ## Commands
 
+User authorized the remaining DeepSeek Sail pairs 1–5 on 2026-12-04. Workflow
+`deepseek-sail-v7-6pairs.yml` chains five jobs with a shared restored ledger and
+$5 cumulative Sail cap including pair 0; no Cohere data imported. See replication
+doc. Full target is six pairs, thinking on only. Do not monitor unless asked.
+
 DeepSeek Cohere FP8 is separately authorized for a **1-pair pilot, $5 total cap**,
 same design/limits as Sail. Dispatch `deepseek-cohere-v7-1pair.yml` once; keep
 provider-labeled results separate from Sail FP4 (both pair 0, not independent seeds).

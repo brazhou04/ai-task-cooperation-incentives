@@ -1,5 +1,23 @@
 # Qwen3.8 27B v7 replication
 
+## Sail expansion to six pairs authorized (2026-12-04)
+
+User requested Sail for the rest of the DeepSeek replication. Retain completed
+Sail pair 0 from run 47383274192 and add pairs 1–5 (40 new cells), thinking on
+only with medium reasoning. Preserve prompts, original ticket assignments, seven
+continuous-history sessions, output limits, grader identity and retry policy.
+The **$5 cumulative Sail cap includes pair 0 and all prior reservations**:
+starting reported cost $0.232785026; charged-or-reserved $0.851644546, leaving
+$4.148355454 conservative allowance. Cohere remains a separate provider pilot.
+
+`deepseek-sail-v7-6pairs.yml` runs five dependent jobs, one added pair per job,
+each with six hours available. Each job imports the preceding complete artifact,
+all successful request caches and the entire spending ledger, then skips completed
+cells. The cumulative request cap is 7,200. Failure or budget exhaustion stops
+the chain and preserves an artifact; no automatic spending-cap increase. Each
+artifact explicitly names its highest completed/requested pair. Final target is
+48 cells, 672 agent-session rows, 2,688 slots. No ongoing monitoring requested.
+
 ## Separate DeepSeek Cohere pilot — 1 pair (2026-12-04)
 
 User authorized an additional Cohere pilot with the same limits as Sail: **$5 total

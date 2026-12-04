@@ -5,15 +5,30 @@ from pathlib import Path
 import openrouter_deepseek_v7 as b
 
 
-def restore(source, out, identity):
+def restore(source, out, identity, extend=False):
     old = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
-    if old['git'] != ['09679c0386ca0ffc3de2c92652ec0cc75323653a', False]:
+    if extend:
+        import queue_game as q
+        accepted = [['c1d08d37eec1797c84c31609efea948382f5008b', False], list(q.git_state())]
+        if old['git'] not in accepted or old['git'][1]:
+            raise SystemExit('Unexpected extension source commit')
+        if identity['provider'] != 'sail-research/fp4' or not 2 <= identity['pairs'] <= 6 or old['identity']['pairs'] != identity['pairs'] - 1:
+            raise SystemExit('Extension must add exactly one Sail pair')
+        audit = json.loads((source / 'audit.json').read_text())
+        if not audit['complete'] or not audit['passed'] or len(audit['pairs']) != old['identity']['pairs'] * 8:
+            raise SystemExit('Extension requires complete prior pairs')
+        expected = {f'pair-{p}-{c}-{a}.json' for p in range(old['identity']['pairs'])
+                    for c in ('none', 'earned', 'formula', 'full') for a in ('stated', 'done')}
+        if {p.name for p in source.glob('pair-*.json')} != expected:
+            raise SystemExit('Extension source cell set incomplete')
+    elif old['git'] != ['09679c0386ca0ffc3de2c92652ec0cc75323653a', False]:
         raise SystemExit('Unexpected recovery source commit')
     for key, value in identity.items():
-        if key not in ('budget', 'sources') and old['identity'].get(key) != value:
+        if key not in (('budget', 'sources', 'pairs') if extend else ('budget', 'sources')) and old['identity'].get(key) != value:
             raise SystemExit('Recovery protocol changed: ' + key)
     for name, value in old['identity']['sources'].items():
-        if name not in ('run_deepseek_v7.py', 'openrouter_deepseek_v7.py') and identity['sources'].get(name) != value:
+        reviewed = ('run_deepseek_v7.py', 'openrouter_deepseek_v7.py', 'resume_deepseek_v7.py') if extend else ('run_deepseek_v7.py', 'openrouter_deepseek_v7.py')
+        if name not in reviewed and identity['sources'].get(name) != value:
             raise SystemExit('Recovery source changed: ' + name)
     marker = out / 'recovery.json'
     if marker.exists():
@@ -34,7 +49,8 @@ def restore(source, out, identity):
         expected[b.digest(r['context'])] = b.digest(r['request'])
     shutil.copytree(source / 'grades', out / 'grades', dirs_exist_ok=True)
     b.atomic(out / 'replay-requests.json', expected)
-    b.atomic(marker, {'source_run': 47277258518, 'prior_manifest': old,
+    b.atomic(marker, {'source_directory': str(source), 'prior_manifest': old,
+                      'extension': extend,
                       'all_attempt_reservations_retained': True})
 
 

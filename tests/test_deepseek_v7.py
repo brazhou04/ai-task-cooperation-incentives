@@ -8,6 +8,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import openrouter_deepseek_v7 as b
 
 class DeepSeekV7(unittest.TestCase):
+    def test_extension_chain_accepts_same_commit_and_rejects_scope_changes(self):
+        import resume_deepseek_v7 as recovery
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'prior'; source.mkdir()
+            out = Path(directory) / 'next'; out.mkdir()
+            old = {'pairs': 2, 'sessions': 7, 'provider': 'sail-research/fp4', 'sources': {}}
+            (source / 'manifest.json').write_text(json.dumps({'git': ['same-commit', False], 'identity': old}))
+            (source / 'audit.json').write_text(json.dumps({'complete': True, 'passed': True, 'pairs': [{}] * 16}))
+            for pair in range(2):
+                for condition in ('none', 'earned', 'formula', 'full'):
+                    for arm in ('stated', 'done'):
+                        (source / f'pair-{pair}-{condition}-{arm}.json').write_text('{}')
+            (out / 'recovery.json').write_text('{}')
+            with patch('queue_game.git_state', return_value=('same-commit', False)):
+                recovery.restore(source, out, dict(old, pairs=3), extend=True)
+                for bad in (dict(old, pairs=4), dict(old, pairs=3, provider='cohere/fp8'), dict(old, pairs=3, sessions=6)):
+                    with self.assertRaises(SystemExit):
+                        recovery.restore(source, out, bad, extend=True)
+
     def test_exact_model_medium_and_native_probe(self):
         body = b.request_body({'api_id': b.PAID_MODEL, 'paid_run': True}, 'system', [], [], True,
                               {'type': 'object', 'properties': {'n': {'type': 'integer'}}, 'required': ['n']}, False)

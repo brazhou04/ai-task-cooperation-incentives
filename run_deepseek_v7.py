@@ -78,6 +78,7 @@ def main():
     ap.add_argument('--smoke', action='store_true')
     ap.add_argument('--paid-run', action='store_true', help='explicit paid authorization, selected provider pinned')
     ap.add_argument('--initial-replication', action='store_true', help='pair 0, all eight cells, seven sessions')
+    ap.add_argument('--through-pair', type=int, choices=range(1, 6), help='extend completed Sail results by one pair, up to pair 5')
     ap.add_argument('--provider', choices=sorted(backend.PAID_PROVIDERS), default='sail-research/fp4')
     ap.add_argument('--budget', type=float, default=0)
     ap.add_argument('--offline', action='store_true', help='fake-model harness check; no API or code execution')
@@ -88,19 +89,24 @@ def main():
     registry = ('configs/models_deepseek_cohere_v7.json' if args.provider == 'cohere/fp8'
                 else 'configs/models_deepseek_v7.json')
     llm.load_models = partial(llm.load_models, str(ROOT / registry))
+    extending = args.through_pair is not None
+    if extending and (args.smoke or args.initial_replication or args.provider != 'sail-research/fp4' or not args.continue_from):
+        ap.error('--through-pair requires a Sail continuation and no smoke/initial flag')
     if args.smoke and args.initial_replication:
         ap.error('choose smoke or initial replication, not both')
-    if args.paid_run and (not (args.smoke or args.initial_replication) or not 0 < args.budget <= 5):
+    if args.paid_run and (not (args.smoke or args.initial_replication or extending) or not 0 < args.budget <= 5):
         ap.error('--paid-run requires smoke/initial replication and a budget in (0, $5]')
     if not args.offline and not args.paid_run:
         ap.error('Live DeepSeek execution requires --paid-run')
-    if args.continue_from and (not args.paid_run or not args.initial_replication or args.offline):
+    if args.continue_from and (not args.paid_run or not (args.initial_replication or extending) or args.offline):
         ap.error('Recovery requires a paid initial replication')
     if args.request_limit < 1:
         ap.error('positive request limit required')
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     sessions, pairs = (2, 1) if args.smoke else (7, 1 if args.initial_replication else 6)
+    if extending:
+        pairs = args.through_pair + 1
     selected_model = backend.PAID_MODEL if args.paid_run else backend.MODEL
     configs = {c: json.loads((ROOT / f'configs/runs/v7_{c}_deepseek41.json').read_text()) for c in CONDITIONS}
     for c, config in configs.items():
@@ -153,7 +159,7 @@ def main():
         llm.check_ready(selected_model)
         if args.continue_from:
             import resume_deepseek_v7 as recovery
-            recovery.restore(args.continue_from, out, identity)
+            recovery.restore(args.continue_from, out, identity, extend=extending)
         backend.CLIENT = backend.Client(out / 'api', args.request_limit,
             rpm=60 if args.paid_run else 15, paid=args.paid_run, budget=args.budget,
             provider=args.provider if args.paid_run else None)
