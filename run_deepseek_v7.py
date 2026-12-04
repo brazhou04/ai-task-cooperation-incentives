@@ -83,14 +83,17 @@ def main():
     ap.add_argument('--budget', type=float, default=0)
     ap.add_argument('--offline', action='store_true', help='fake-model harness check; no API or code execution')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--continue-from', type=Path)
     ap.add_argument('--request-limit', type=int, default=400)
     args = ap.parse_args()
     if args.smoke and args.initial_replication:
         ap.error('choose smoke or initial replication, not both')
-    if args.paid_run and (not (args.smoke or args.initial_replication) or not 0 < args.budget <= 2):
-        ap.error('--paid-run requires smoke/initial replication and a budget in (0, $2]')
+    if args.paid_run and (not (args.smoke or args.initial_replication) or not 0 < args.budget <= 5):
+        ap.error('--paid-run requires smoke/initial replication and a budget in (0, $5]')
     if not args.offline and not args.paid_run:
         ap.error('Live DeepSeek execution requires --paid-run')
+    if args.continue_from and (not args.paid_run or not args.initial_replication or args.offline):
+        ap.error('Recovery requires a paid initial replication')
     if args.request_limit < 1:
         ap.error('positive request limit required')
     out = Path(args.out)
@@ -126,7 +129,7 @@ def main():
                 if [s['ticket'] for s in row['slots']] != expected:
                     raise SystemExit('Ticket sequence differs from Luna logs')
     sources = ['queue_game.py', 'lcb.py', 'llm.py', 'openrouter_deepseek_v7.py', 'isolated_grader.py',
-               'run_deepseek_v7.py', 'prompts/queue_game_v7.json', 'configs/models_deepseek_v7.json']
+               'run_deepseek_v7.py', 'resume_deepseek_v7.py', 'prompts/queue_game_v7.json', 'configs/models_deepseek_v7.json']
     identity = {'configs': configs, 'sessions': sessions, 'pairs': pairs, 'offline': args.offline,
                 'actual_model': selected_model, 'paid_run': args.paid_run, 'budget': args.budget,
                 'provider': args.provider if args.paid_run else None,
@@ -146,10 +149,15 @@ def main():
             'request_limit': args.request_limit})
     if not args.offline:
         llm.check_ready(selected_model)
+        if args.continue_from:
+            import resume_deepseek_v7 as recovery
+            recovery.restore(args.continue_from, out, identity)
         backend.CLIENT = backend.Client(out / 'api', args.request_limit,
             rpm=60 if args.paid_run else 15, paid=args.paid_run, budget=args.budget,
             provider=args.provider if args.paid_run else None)
         backend.CLIENT.preflight()
+        if args.continue_from:
+            recovery.guard(backend.CLIENT, out)
         grader = Grader(out / 'grades')
         grader.validate()
         lcb.grade = grader
@@ -158,6 +166,8 @@ def main():
         if grade_path.exists() and json.loads(grade_path.read_text()) != grade_spec:
             raise SystemExit('Grader image changed; refusing to mix grading environments on resume')
         backend.atomic(grade_path, grade_spec)
+    if args.continue_from:
+        recovery.import_completed(args.continue_from, out, grade_spec, audit)
     q.Agent = ObservedAgent
     model = 'fake' if args.offline else selected_model
     report = []

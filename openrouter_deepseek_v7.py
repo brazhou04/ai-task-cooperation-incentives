@@ -125,6 +125,35 @@ def convert(data, paid=False):
                            'reasoning': reason_tokens, 'reasoning_exact': reason_tokens is not None}}
 
 
+class TemporaryAPIError(RuntimeError):
+    def __init__(self, status, retry_after=0):
+        super().__init__(f'Temporary provider error {status}')
+        self.status, self.retry_after = status, retry_after
+
+
+def retry_delay(error_text, header=None):
+    values = [header]
+    try:
+        meta = json.loads(error_text).get('error', {}).get('metadata', {})
+        values.extend([meta.get('retry_after_seconds'), (meta.get('headers') or {}).get('Retry-After')])
+    except (ValueError, AttributeError):
+        pass
+    delays = []
+    for value in values:
+        try:
+            number = float(value)
+            if math.isfinite(number) and number >= 0:
+                delays.append(number)
+        except (ValueError, TypeError):
+            if isinstance(value, str):
+                try:
+                    from email.utils import parsedate_to_datetime
+                    delays.append(max(0, parsedate_to_datetime(value).timestamp() - time.time()))
+                except (ValueError, TypeError, OverflowError):
+                    pass
+    return max(delays, default=0)
+
+
 class Client:
     def __init__(self, out, request_limit, rpm=15, paid=False, budget=0, provider=None):
         self.out = Path(out)
@@ -133,10 +162,11 @@ class Client:
         self.limit, self.interval, self.last = request_limit, 60 / rpm, 0
         self.ledger = self.out / 'attempts.jsonl'
         self.count = len(self.ledger.read_text().splitlines()) if self.ledger.exists() else 0
+        self.retry_not_before = 0
         self.provider = None
         self.paid, self.budget, self.requested_provider = paid, budget, provider
-        if paid and (not 0 < budget <= 2 or provider not in PAID_PROVIDERS):
-            raise ValueError('Paid run requires an approved pinned provider and a budget in (0, $2]')
+        if paid and (not 0 < budget <= 5 or provider not in PAID_PROVIDERS):
+            raise ValueError('Paid run requires an approved pinned provider and a budget in (0, $5]')
         self.model = PAID_MODEL if paid else MODEL
         self.endpoint = None
         entries = [json.loads(s) for s in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
@@ -185,6 +215,19 @@ class Client:
                                               'checked_at': time.time()})
 
     def complete(self, body, context):
+        for retry in range(4):  # Initial attempt plus at most three retries.
+            try:
+                return self._complete_once(body, context)
+            except TemporaryAPIError as error:
+                delay = max(error.retry_after, 180 * 2 ** retry)
+                with self.lock:
+                    self.retry_not_before = max(self.retry_not_before, time.monotonic() + delay)
+                if retry == 3 or delay > 900:
+                    raise RuntimeError('Provider retry limit reached; progress and charges retained') from error
+                print(f'Provider {error.status}: retry {retry + 1}/3 after {delay:.0f}s', flush=True)
+                time.sleep(delay)
+
+    def _complete_once(self, body, context):
         import llm
         if not self.provider:
             raise RuntimeError('Provider preflight required')
@@ -207,7 +250,7 @@ class Client:
             if self.paid and self.charged_or_reserved + reserved > self.budget:
                 raise RuntimeError('API budget exhausted including in-flight reservations')
             self.charged_or_reserved += reserved
-            time.sleep(max(0, self.interval - (time.monotonic() - self.last)))
+            time.sleep(max(0, self.interval - (time.monotonic() - self.last), self.retry_not_before - time.monotonic()))
             self.last = time.monotonic()
             self.count += 1
             attempt = self.count
@@ -226,11 +269,19 @@ class Client:
         except urllib.error.HTTPError as e:
             record.update(status=e.code, error=llm.redact(e.read().decode(errors='replace')))
             atomic(self.out / f'error-{attempt}.json', record)
-            raise RuntimeError(f'OpenRouter HTTP {e.code}; details saved, no automatic retry') from None
+            if e.code in (429, 500, 502, 503, 504):
+                raise TemporaryAPIError(e.code, retry_delay(record['error'], e.headers.get('Retry-After') if e.headers else None)) from None
+            raise RuntimeError(f'OpenRouter HTTP {e.code}; details saved, not retryable') from None
         except Exception as e:
             record['error'] = llm.redact(str(e))
             atomic(self.out / f'error-{attempt}.json', record)
             raise RuntimeError('OpenRouter transport failed; details saved') from None
+        provider_error = record['response'].get('error')
+        if provider_error:
+            atomic(self.out / f'error-{attempt}.json', record)
+            if provider_error.get('code') in (429, 500, 502, 503, 504):
+                raise TemporaryAPIError(provider_error['code'], retry_delay(json.dumps(record['response'])))
+            raise RuntimeError('Provider returned a non-retryable error; record saved')
         atomic(path, record)
         cost = record['response'].get('usage', {}).get('cost')
         if isinstance(cost, (int, float)) and math.isfinite(cost) and cost >= 0:

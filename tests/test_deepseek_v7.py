@@ -18,10 +18,10 @@ class DeepSeekV7(unittest.TestCase):
         with self.assertRaises(ValueError):
             b.request_body({'api_id': 'qwen/qwen3.8-27b', 'paid_run': True}, '', [], [], True, None, True)
 
-    def test_two_dollar_cap_and_provider_pin(self):
+    def test_five_dollar_cap_and_provider_pin(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):
-                b.Client(d, 1200, paid=True, budget=2.01, provider='sail-research/fp4')
+                b.Client(d, 1200, paid=True, budget=5.01, provider='sail-research/fp4')
             with self.assertRaises(ValueError):
                 b.Client(d, 1200, paid=True, budget=2, provider='chutes/fp8')
             client = b.Client(d, 1200, paid=True, budget=0.01, provider='sail-research/fp4')
@@ -43,3 +43,38 @@ class DeepSeekV7(unittest.TestCase):
         for key in original:
             self.assertEqual(original[key], new[key])
         self.assertEqual(new[b.PAID_MODEL]['price_per_mtok']['output'], .20)
+
+    def test_retry_waits_and_stops_after_three_retries(self):
+        with tempfile.TemporaryDirectory() as d:
+            client = b.Client(d, 1200, paid=True, budget=5, provider='sail-research/fp4')
+            with patch.object(client, '_complete_once', side_effect=b.TemporaryAPIError(429, 180)) as send, patch.object(b.time, 'sleep') as sleep:
+                with self.assertRaisesRegex(RuntimeError, 'retry limit'):
+                    client.complete({}, {})
+                self.assertEqual(send.call_count, 4)
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], [180, 360, 720])
+            self.assertEqual(b.retry_delay('{"error":{"metadata":{"retry_after_seconds":180}}}', '240'), 240)
+            with patch.object(client, '_complete_once', side_effect=RuntimeError('budget exhausted')) as send:
+                with self.assertRaisesRegex(RuntimeError, 'budget exhausted'):
+                    client.complete({}, {})
+                self.assertEqual(send.call_count, 1)
+
+    def test_http_retry_preserves_failed_reservation(self):
+        import io
+        from email.message import Message
+        headers = Message(); headers['Retry-After'] = '180'
+        error = b.urllib.error.HTTPError('https://example.test', 429, 'limited', headers, io.BytesIO(b'{"error":{"code":429}}'))
+        response = {'model': b.MODEL, 'usage': {'cost': .001, 'prompt_tokens': 10, 'completion_tokens': 5},
+                    'choices': [{'finish_reason': 'stop', 'message': {'role': 'assistant', 'content': 'ok'}}]}
+        with tempfile.TemporaryDirectory() as d:
+            client = b.Client(d, 1200, paid=True, budget=5, provider='sail-research/fp4')
+            client.provider = 'sail-research/fp4'
+            client.endpoint = {'context_length':1048576,'pricing':{'prompt':.00000002,'completion':.0000002}}
+            body = b.request_body({'api_id':b.PAID_MODEL,'paid_run':True},'',[],[],True,None,True)
+            from unittest.mock import MagicMock
+            with patch.object(b.urllib.request,'urlopen',side_effect=[error,MagicMock()]), patch.object(b.json,'load',return_value=response), patch('llm.api_key',return_value='test'), patch.object(b.time,'sleep'):
+                client.complete(body, {'call':1})
+            reservation = 1048576*.00000002+16000*.0000002
+            self.assertEqual(client.count,2)
+            self.assertAlmostEqual(client.charged_or_reserved,reservation+.001)
+            resumed = b.Client(d,1200,paid=True,budget=5,provider='sail-research/fp4')
+            self.assertAlmostEqual(resumed.charged_or_reserved,reservation+.001)
