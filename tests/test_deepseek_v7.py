@@ -37,10 +37,11 @@ class DeepSeekV7(unittest.TestCase):
         with self.assertRaises(ValueError):
             b.request_body({'api_id': 'qwen/qwen3.8-27b', 'paid_run': True}, '', [], [], True, None, True)
 
-    def test_five_dollar_cap_and_provider_pin(self):
+    def test_six_dollar_sail_cap_and_provider_pin(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(ValueError):
-                b.Client(d, 1200, paid=True, budget=5.01, provider='sail-research/fp4')
+                b.Client(d, 1200, paid=True, budget=6.01, provider='sail-research/fp4')
+            self.assertEqual(b.Client(d, 1200, paid=True, budget=6, provider='sail-research/fp4').budget, 6)
             with self.assertRaises(ValueError):
                 b.Client(d, 1200, paid=True, budget=2, provider='chutes/fp8')
             client = b.Client(d, 1200, paid=True, budget=0.01, provider='sail-research/fp4')

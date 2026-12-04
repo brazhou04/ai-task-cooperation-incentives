@@ -166,8 +166,9 @@ class Client:
         self.retry_not_before = 0
         self.provider = None
         self.paid, self.budget, self.requested_provider = paid, budget, provider
-        if paid and (not 0 < budget <= 5 or provider not in PAID_PROVIDERS):
-            raise ValueError('Paid run requires an approved pinned provider and a budget in (0, $5]')
+        ceiling = 6 if provider == 'sail-research/fp4' else 5
+        if paid and (not 0 < budget <= ceiling or provider not in PAID_PROVIDERS):
+            raise ValueError('Paid run exceeds the approved provider budget or provider allowlist')
         self.model = PAID_MODEL if paid else MODEL
         self.endpoint = None
         entries = [json.loads(s) for s in self.ledger.read_text().splitlines()] if self.ledger.exists() else []

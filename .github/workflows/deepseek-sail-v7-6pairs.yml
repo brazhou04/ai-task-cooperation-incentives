@@ -1,4 +1,4 @@
-name: DeepSeek Sail v7 remaining five pairs ($5 cumulative cap)
+name: DeepSeek Sail v7 remaining five pairs ($6 cumulative cap)
 on:
   workflow_dispatch:
   push:
@@ -41,7 +41,7 @@ jobs:
       - name: Pair 1 - eight cells, seven sessions; preserve cumulative ledger
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_deepseek_v7.py --through-pair 1 --paid-run --provider sail-research/fp4 --budget 5 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior/deepseek_v7_resumed
+        run: python -I run_deepseek_v7.py --through-pair 1 --paid-run --provider sail-research/fp4 --budget 6 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior/deepseek_v7_resumed
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,7 +77,7 @@ jobs:
       - name: Pair 2 - eight cells, seven sessions; preserve cumulative ledger
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_deepseek_v7.py --through-pair 2 --paid-run --provider sail-research/fp4 --budget 5 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior
+        run: python -I run_deepseek_v7.py --through-pair 2 --paid-run --provider sail-research/fp4 --budget 6 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -113,7 +113,7 @@ jobs:
       - name: Pair 3 - eight cells, seven sessions; preserve cumulative ledger
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_deepseek_v7.py --through-pair 3 --paid-run --provider sail-research/fp4 --budget 5 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior
+        run: python -I run_deepseek_v7.py --through-pair 3 --paid-run --provider sail-research/fp4 --budget 6 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -149,7 +149,7 @@ jobs:
       - name: Pair 4 - eight cells, seven sessions; preserve cumulative ledger
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_deepseek_v7.py --through-pair 4 --paid-run --provider sail-research/fp4 --budget 5 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior
+        run: python -I run_deepseek_v7.py --through-pair 4 --paid-run --provider sail-research/fp4 --budget 6 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -185,7 +185,7 @@ jobs:
       - name: Pair 5 - eight cells, seven sessions; preserve cumulative ledger
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -I run_deepseek_v7.py --through-pair 5 --paid-run --provider sail-research/fp4 --budget 5 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior
+        run: python -I run_deepseek_v7.py --through-pair 5 --paid-run --provider sail-research/fp4 --budget 6 --request-limit 7200 --out results/deepseek_v7_sail_6pairs --continue-from results/deepseek_v7_chain_prior
       - uses: actions/upload-artifact@v4
         if: always()
         with:

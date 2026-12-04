@@ -94,8 +94,9 @@ def main():
         ap.error('--through-pair requires a Sail continuation and no smoke/initial flag')
     if args.smoke and args.initial_replication:
         ap.error('choose smoke or initial replication, not both')
-    if args.paid_run and (not (args.smoke or args.initial_replication or extending) or not 0 < args.budget <= 5):
-        ap.error('--paid-run requires smoke/initial replication and a budget in (0, $5]')
+    ceiling = 6 if extending else 5
+    if args.paid_run and (not (args.smoke or args.initial_replication or extending) or not 0 < args.budget <= ceiling):
+        ap.error('Paid run requires an approved scope and budget (Sail extension <= $6; pilots <= $5)')
     if not args.offline and not args.paid_run:
         ap.error('Live DeepSeek execution requires --paid-run')
     if args.continue_from and (not args.paid_run or not (args.initial_replication or extending) or args.offline):
