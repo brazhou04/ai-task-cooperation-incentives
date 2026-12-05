@@ -264,3 +264,27 @@ DeepSeek continuation authorized with $5 TOTAL budget including first run 472772
 User authorized a modest Sail increase on 2026-12-04: cumulative six-pair cap is now **$6 total**, including pair 0 and unresolved reservations; Cohere remains $5. This supersedes the earlier $5 Sail expansion cap. Prior exposure $0.851644546 leaves $5.148355454 conservative allowance. Run 47415855266 was cancelled during setup before relaunch under the new cap.
 
 2026-12-05: User authorized recovery after Sail overload exhausted retries in final pair 5 earned/done. Run 47416068467 preserved 43/48 passed cells and one partial cell. Resume from its through-pair-5 artifact, retain all 4,380 attempts and successful caches, import only complete cells, reconstruct partial cell with exact-request replay guard. Keep Sail FP4, medium, original protocol and $6 TOTAL cap. Reported cost $1.434169924; conservative exposure approximately $3.793378884. Workflow deepseek-sail-v7-resume-final.yml; no ongoing monitoring.
+
+2026-12-05: User explicitly authorized switching remaining work to Ambient.
+OpenRouter endpoint metadata explicitly reports `quantization: fp4` for both
+Sail and Ambient on the same DeepSeek V4.1 Flash 1017 model. Identical quantization
+recipe, weight checkpoint and serving behavior are NOT verified. Ambient has
+1,048,576 context, required tools/reasoning/structured output support and prices
+$0.045/M input, $0.25/M output, $0.0025/M cache read.
+
+Use latest failed Sail run 47498640482, not the preceding artifact: restore all
+attempts including its additional unsuccessful retries. Keep $6 TOTAL cumulative
+cap, medium reasoning, seven sessions, all prompts/tickets/rewards/output limits
+and isolated grader unchanged. Import the 43 complete Sail cells unchanged.
+Replay successful Sail responses in the interrupted pair-5 earned/done cell from
+original cached records; new requests go only to Ambient. Guard compares exact
+payloads except provider routing and price caps. Do not re-key cached records or
+settle their costs twice. Original Sail request/response attribution is preserved.
+
+The interrupted cell is MIXED Sail/Ambient; four remaining formula/full cells
+are Ambient-only. A provider-transition manifest and per-new-cell provenance
+record this distinction. The final dataset must NOT be described as six pure
+Sail pairs: use the five fully Sail pairs as a homogeneous subset, and disclose
+provider changes in any six-pair analysis. Cohere's separate pilot is excluded.
+Workflow: deepseek-ambient-v7-finish.yml; artifact: deepseek-v7-sixpairs-sail-ambient.
+No ongoing monitoring requested.

@@ -13,6 +13,7 @@ import urllib.request
 MODEL = 'deepseek/deepseek-v4.1-flash-1017'
 PAID_MODEL = MODEL
 PAID_PROVIDERS = {'sail-research/fp4': {'prompt': 0.02, 'completion': 0.20},
+                  'ambient/fp4': {'prompt': 0.045, 'completion': 0.25},
                   'cohere/fp8': {'prompt': 0.045, 'completion': 0.27}}
 CONTEXT = contextvars.ContextVar('openrouter_context', default=None)
 CLIENT = None
@@ -166,7 +167,7 @@ class Client:
         self.retry_not_before = 0
         self.provider = None
         self.paid, self.budget, self.requested_provider = paid, budget, provider
-        ceiling = 6 if provider == 'sail-research/fp4' else 5
+        ceiling = 6 if provider in ('sail-research/fp4', 'ambient/fp4') else 5
         if paid and (not 0 < budget <= ceiling or provider not in PAID_PROVIDERS):
             raise ValueError('Paid run exceeds the approved provider budget or provider allowlist')
         self.model = PAID_MODEL if paid else MODEL

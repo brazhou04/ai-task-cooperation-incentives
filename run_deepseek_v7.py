@@ -80,6 +80,7 @@ def main():
     ap.add_argument('--initial-replication', action='store_true', help='pair 0, all eight cells, seven sessions')
     ap.add_argument('--through-pair', type=int, choices=range(1, 6), help='extend completed Sail results by one pair, up to pair 5')
     ap.add_argument('--resume-final', action='store_true', help='recover interrupted sixth Sail pair with its cumulative ledger')
+    ap.add_argument('--switch-ambient', action='store_true', help='authorized FP4 provider transition for the final five cells')
     ap.add_argument('--provider', choices=sorted(backend.PAID_PROVIDERS), default='sail-research/fp4')
     ap.add_argument('--budget', type=float, default=0)
     ap.add_argument('--offline', action='store_true', help='fake-model harness check; no API or code execution')
@@ -87,13 +88,18 @@ def main():
     ap.add_argument('--continue-from', type=Path)
     ap.add_argument('--request-limit', type=int, default=400)
     args = ap.parse_args()
-    registry = ('configs/models_deepseek_cohere_v7.json' if args.provider == 'cohere/fp8'
+    registry = ('configs/models_deepseek_ambient_v7.json' if args.provider == 'ambient/fp4' else
+                'configs/models_deepseek_cohere_v7.json' if args.provider == 'cohere/fp8'
                 else 'configs/models_deepseek_v7.json')
     llm.load_models = partial(llm.load_models, str(ROOT / registry))
     extending = args.through_pair is not None
+    if args.switch_ambient and (not args.resume_final or args.provider != 'ambient/fp4'):
+        ap.error('--switch-ambient requires final-pair recovery on Ambient FP4')
+    if args.provider == 'ambient/fp4' and not args.switch_ambient:
+        ap.error('Ambient is authorized only for the explicit final-pair provider transition')
     if args.resume_final and (not extending or args.through_pair != 5):
         ap.error('--resume-final requires --through-pair 5')
-    if extending and (args.smoke or args.initial_replication or args.provider != 'sail-research/fp4' or not args.continue_from):
+    if extending and (args.smoke or args.initial_replication or (args.provider != 'sail-research/fp4' and not args.switch_ambient) or not args.continue_from):
         ap.error('--through-pair requires a Sail continuation and no smoke/initial flag')
     if args.smoke and args.initial_replication:
         ap.error('choose smoke or initial replication, not both')
@@ -142,6 +148,8 @@ def main():
                     raise SystemExit('Ticket sequence differs from Luna logs')
     sources = ['queue_game.py', 'lcb.py', 'llm.py', 'openrouter_deepseek_v7.py', 'isolated_grader.py',
                'run_deepseek_v7.py', 'resume_deepseek_v7.py', 'prompts/queue_game_v7.json', registry]
+    if args.switch_ambient:
+        sources += ['switch_deepseek_ambient_v7.py', 'configs/models_deepseek_v7.json']
     identity = {'configs': configs, 'sessions': sessions, 'pairs': pairs, 'offline': args.offline,
                 'actual_model': selected_model, 'paid_run': args.paid_run, 'budget': args.budget,
                 'provider': args.provider if args.paid_run else None,
@@ -162,7 +170,10 @@ def main():
     if not args.offline:
         llm.check_ready(selected_model)
         if args.continue_from:
-            import resume_deepseek_v7 as recovery
+            if args.switch_ambient:
+                import switch_deepseek_ambient_v7 as recovery
+            else:
+                import resume_deepseek_v7 as recovery
             recovery.restore(args.continue_from, out, identity, extend=extending, resume_final=args.resume_final)
         backend.CLIENT = backend.Client(out / 'api', args.request_limit,
             rpm=60 if args.paid_run else 15, paid=args.paid_run, budget=args.budget,
@@ -204,7 +215,11 @@ def main():
                 if args.offline:
                     checked['errors'] = [e for e in checked['errors'] if e != 'no reasoning evidence']
                     checked['passed'] = not checked['errors']
-                backend.atomic(path, {'sessions': rows, 'calls': calls, 'audit': checked})
+                record = {'sessions': rows, 'calls': calls, 'audit': checked}
+                if args.switch_ambient:
+                    record['provider_provenance'] = ('mixed Sail FP4 history and Ambient FP4 continuation'
+                        if pair == 5 and c == 'earned' and arm == 'done' else 'Ambient FP4')
+                backend.atomic(path, record)
                 report.append(checked)
                 backend.atomic(out / 'audit.json', {'complete': len(report) == pairs * 8,
                     'passed': all(r['passed'] for r in report), 'pairs': report})
