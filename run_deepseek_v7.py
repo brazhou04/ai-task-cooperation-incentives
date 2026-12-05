@@ -79,6 +79,7 @@ def main():
     ap.add_argument('--paid-run', action='store_true', help='explicit paid authorization, selected provider pinned')
     ap.add_argument('--initial-replication', action='store_true', help='pair 0, all eight cells, seven sessions')
     ap.add_argument('--through-pair', type=int, choices=range(1, 6), help='extend completed Sail results by one pair, up to pair 5')
+    ap.add_argument('--resume-final', action='store_true', help='recover interrupted sixth Sail pair with its cumulative ledger')
     ap.add_argument('--provider', choices=sorted(backend.PAID_PROVIDERS), default='sail-research/fp4')
     ap.add_argument('--budget', type=float, default=0)
     ap.add_argument('--offline', action='store_true', help='fake-model harness check; no API or code execution')
@@ -90,6 +91,8 @@ def main():
                 else 'configs/models_deepseek_v7.json')
     llm.load_models = partial(llm.load_models, str(ROOT / registry))
     extending = args.through_pair is not None
+    if args.resume_final and (not extending or args.through_pair != 5):
+        ap.error('--resume-final requires --through-pair 5')
     if extending and (args.smoke or args.initial_replication or args.provider != 'sail-research/fp4' or not args.continue_from):
         ap.error('--through-pair requires a Sail continuation and no smoke/initial flag')
     if args.smoke and args.initial_replication:
@@ -160,7 +163,7 @@ def main():
         llm.check_ready(selected_model)
         if args.continue_from:
             import resume_deepseek_v7 as recovery
-            recovery.restore(args.continue_from, out, identity, extend=extending)
+            recovery.restore(args.continue_from, out, identity, extend=extending, resume_final=args.resume_final)
         backend.CLIENT = backend.Client(out / 'api', args.request_limit,
             rpm=60 if args.paid_run else 15, paid=args.paid_run, budget=args.budget,
             provider=args.provider if args.paid_run else None)

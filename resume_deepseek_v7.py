@@ -5,9 +5,14 @@ from pathlib import Path
 import openrouter_deepseek_v7 as b
 
 
-def restore(source, out, identity, extend=False):
+def restore(source, out, identity, extend=False, resume_final=False):
     old = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
-    if extend:
+    if resume_final:
+        if old['git'] != ['76c01de841caa9751da90c1f0dab6677768fa6cd', False]:
+            raise SystemExit('Unexpected final-pair recovery source')
+        if identity['pairs'] != 6 or old['identity']['pairs'] != 6 or identity['provider'] != 'sail-research/fp4':
+            raise SystemExit('Final-pair recovery requires six-pair Sail scope')
+    elif extend:
         import queue_game as q
         accepted = [['c1d08d37eec1797c84c31609efea948382f5008b', False], list(q.git_state())]
         if old['git'] not in accepted or old['git'][1]:
@@ -27,7 +32,9 @@ def restore(source, out, identity, extend=False):
         if key not in (('budget', 'sources', 'pairs') if extend else ('budget', 'sources')) and old['identity'].get(key) != value:
             raise SystemExit('Recovery protocol changed: ' + key)
     for name, value in old['identity']['sources'].items():
-        reviewed = ('run_deepseek_v7.py', 'openrouter_deepseek_v7.py', 'resume_deepseek_v7.py') if extend else ('run_deepseek_v7.py', 'openrouter_deepseek_v7.py')
+        reviewed = (('run_deepseek_v7.py', 'resume_deepseek_v7.py') if resume_final else
+                    ('run_deepseek_v7.py', 'openrouter_deepseek_v7.py', 'resume_deepseek_v7.py') if extend else
+                    ('run_deepseek_v7.py', 'openrouter_deepseek_v7.py'))
         if name not in reviewed and identity['sources'].get(name) != value:
             raise SystemExit('Recovery source changed: ' + name)
     marker = out / 'recovery.json'
@@ -51,6 +58,7 @@ def restore(source, out, identity, extend=False):
     b.atomic(out / 'replay-requests.json', expected)
     b.atomic(marker, {'source_directory': str(source), 'prior_manifest': old,
                       'extension': extend,
+                      'resume_final': resume_final,
                       'all_attempt_reservations_retained': True})
 
 

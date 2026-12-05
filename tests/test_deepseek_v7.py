@@ -8,6 +8,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import openrouter_deepseek_v7 as b
 
 class DeepSeekV7(unittest.TestCase):
+    def test_final_pair_resume_keeps_protocol_and_transport(self):
+        import resume_deepseek_v7 as recovery
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'prior'; source.mkdir()
+            out = Path(directory) / 'next'; out.mkdir()
+            identity = {'pairs': 6, 'sessions': 7, 'provider': 'sail-research/fp4',
+                        'sources': {'openrouter_deepseek_v7.py': 'unchanged'}}
+            (source / 'manifest.json').write_text(json.dumps({'git': ['76c01de841caa9751da90c1f0dab6677768fa6cd', False], 'identity': identity}))
+            (out / 'recovery.json').write_text('{}')
+            recovery.restore(source, out, identity, extend=True, resume_final=True)
+            for bad in (dict(identity, pairs=5), dict(identity, provider='cohere/fp8'),
+                        dict(identity, sources={'openrouter_deepseek_v7.py': 'changed'})):
+                with self.assertRaises(SystemExit):
+                    recovery.restore(source, out, bad, extend=True, resume_final=True)
+
     def test_extension_chain_accepts_same_commit_and_rejects_scope_changes(self):
         import resume_deepseek_v7 as recovery
         with tempfile.TemporaryDirectory() as directory:
